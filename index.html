@@ -50,7 +50,11 @@ function hitBoss(x, y) {
     const d=Math.hypot(x-px,y-py);
     if(d<bestD){bestD=d;best={x:px,y:py};}
   }
-  return bestD<R ? best : null;
+  if(bestD>=R) return null;
+  // 当たった四角の面の向きを法線にする（斜め部分でもそのまま跳ね返る）
+  const dx=x-best.x, dy=y-best.y;
+  best.normal = Math.abs(dx)>Math.abs(dy) ? {x:Math.sign(dx)||1,y:0} : {x:0,y:Math.sign(dy)||1};
+  return best;
 }
 const CONFIG = { initialSpeedRate: 1, decelerationRate: 0.99, enemyHitDecelerationRate: 0.8, stopSpeed: 0.3, ballDiameter: 30, attack: 38076, attrRate: 2.9998 };
 const ATK = CONFIG.attack, ATTR = CONFIG.attrRate;
@@ -79,7 +83,7 @@ function step(){
       if(contact && hitCooldown===0){
         const dmg=Math.round(CONFIG.attack*CONFIG.attrRate);
         boss.hp=Math.max(0,boss.hp-dmg); hitCooldown=20;
-        let dx=ball.x-contact.x, dy=ball.y-contact.y;
+        let dx=contact.normal.x, dy=contact.normal.y;
         const d=Math.hypot(dx,dy)||1; dx/=d; dy/=d;
         const dot=ball.vx*dx+ball.vy*dy;
         if(dot<0){ ball.vx-=2*dot*dx; ball.vy-=2*dot*dy; }
