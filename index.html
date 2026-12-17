@@ -76,7 +76,7 @@ cv.addEventListener('pointerdown', e => { const p=pos(e); if(!ball.moving && Mat
 cv.addEventListener('pointermove', e => { if(drag) drag=pos(e); });
 cv.addEventListener('pointerup', () => {
   if(!drag) return;
-  ball.vx=(ball.x-drag.x)/7*CONFIG.initialSpeedRate; ball.vy=(ball.y-drag.y)/7*CONFIG.initialSpeedRate;
+  const _d=Math.hypot(ball.x-drag.x,ball.y-drag.y)||1; ball.vx=(ball.x-drag.x)/_d*12*CONFIG.initialSpeedRate; ball.vy=(ball.y-drag.y)/_d*12*CONFIG.initialSpeedRate;
   ball.moving=true; drag=null;
 });
 function step(){
