@@ -113,7 +113,8 @@ function step(){
         const dot=ball.vx*dx+ball.vy*dy;
         if(dot<0){ ball.vx-=2*dot*dx; ball.vy-=2*dot*dy; }
         ball.vx*=CONFIG.enemyHitDecelerationRate; ball.vy*=CONFIG.enemyHitDecelerationRate;
-        ball.x=prevX; ball.y=prevY; // 敵判定に入り込まないよう押し戻す
+        ball.x=prevX; ball.y=prevY;
+        while(hitBoss(ball.x,ball.y,prevX,prevY)){ ball.x+=contact.normal.x; ball.y+=contact.normal.y; }
         break;
       }
     }
