@@ -95,7 +95,7 @@ function step(){
       const contact=hitBoss(ball.x,ball.y,prevX,prevY);
       if(contact && hitCooldown===0){
         const dmg=Math.round(CONFIG.attack*CONFIG.attrRate);
-        contact.enemy.hp=Math.max(0,contact.enemy.hp-dmg); hitCooldown=20;
+        contact.enemy.hp=Math.max(0,contact.enemy.hp-dmg); hitCooldown=2;
         // 反射キャラ: 当たった点から中心方向へ敵が揺れる
         contact.enemy.x+=-contact.normal.x*3; contact.enemy.y+=-contact.normal.y*3; buildBossCells(); bossShake={x:contact.normal.x*3, y:contact.normal.y*3, t:6, enemy:contact.enemy};
 
