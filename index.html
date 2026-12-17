@@ -10,6 +10,7 @@
 </style>
 </head>
 <body>
+<div style="width:400px;height:12px;background:#333"><div id="bossbar" style="height:100%;background:#66bb6a;width:100%"></div></div>
 <canvas id="game" width="400" height="450"></canvas>
 <script>
 const cv = document.getElementById('game'), ctx = cv.getContext('2d');
@@ -126,7 +127,7 @@ function step(){
     ctx.fillStyle='#333'; ctx.fillRect(e.x-e.r,e.y+e.r+4,e.r*2,5);
     ctx.fillStyle='#66bb6a'; ctx.fillRect(e.x-e.r,e.y+e.r+4,e.r*2*e.hp/e.maxHp,5); }
   ctx.fillStyle='#fff'; ctx.fillRect(20,20,360,12);
-  ctx.fillStyle='#66bb6a'; ctx.fillRect(20,20,360*enemies[0].hp/enemies[0].maxHp,12);
+  document.getElementById('bossbar').style.width=(enemies[0].hp/enemies[0].maxHp*100)+'%';
   if(drag && Math.hypot(drag.x-ball.x,drag.y-ball.y)>=100){
     // ガイド: 発射方向と1反射まで見える線
     let gx=ball.x, gy=ball.y, vx=(ball.x-drag.x)/7, vy=(ball.y-drag.y)/7;
