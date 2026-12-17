@@ -58,7 +58,7 @@ function hitBoss(x, y) {
 const CONFIG = { initialSpeedRate: 1, decelerationRate: 0.99, enemyHitDecelerationRate: 0.8, stopSpeed: 0.3, ballDiameter: 30, attack: 38076, attrRate: 2.9998 };
 const ATK = CONFIG.attack, ATTR = CONFIG.attrRate;
 let ball = { x: W/2, y: H-60, vx: 0, vy: 0, moving: false };
-let drag = null, hitCooldown = 0, hitback = 0;
+let drag = null, hitCooldown = 0, hitback = 0, bossShake = {x:0,y:0,t:0}, recentHits = [];
 function pos(e){ const r=cv.getBoundingClientRect(); return { x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height }; }
 cv.addEventListener('pointerdown', e => { const p=pos(e); if(!ball.moving && Math.hypot(p.x-ball.x,p.y-ball.y)<50) drag=p; });
 cv.addEventListener('pointermove', e => { if(drag) drag=pos(e); });
@@ -68,7 +68,7 @@ cv.addEventListener('pointerup', () => {
   ball.moving=true; drag=null;
 });
 function step(){
-  if(hitback>0){ hitback--; requestAnimationFrame(step); return; } // ヒットバック: 当たった瞬間に一瞬止まる
+  // ヒットバック: 敵の当たり判定がわずかに揺れ動く
   if(ball.moving){
     // 1ピクセルずつ進めて、触れた瞬間の位置で反射する（入射角=反射角）
     const speed=Math.hypot(ball.vx,ball.vy), steps=Math.max(1,Math.ceil(speed));
@@ -83,7 +83,11 @@ function step(){
       const contact=hitBoss(ball.x,ball.y);
       if(contact && hitCooldown===0){
         const dmg=Math.round(CONFIG.attack*CONFIG.attrRate);
-        boss.hp=Math.max(0,boss.hp-dmg); hitCooldown=20; hitback=5;
+        boss.hp=Math.max(0,boss.hp-dmg); hitCooldown=20;
+        // 反射キャラ: 当たった点から中心方向へ敵が揺れる
+        bossShake={x:-contact.normal.x*3, y:-contact.normal.y*3, t:6};
+        recentHits.push(performance.now()); recentHits=recentHits.filter(t=>performance.now()-t<1000);
+        if(recentHits.length>=4){ ball.vx += (ball.x<boss.x?-2:2); recentHits=[]; } // カンカン回避
         let dx=contact.normal.x, dy=contact.normal.y;
         const d=Math.hypot(dx,dy)||1; dx/=d; dy/=d;
         const dot=ball.vx*dx+ball.vy*dy;
@@ -98,7 +102,10 @@ function step(){
   }
   document.getElementById('hp').textContent = boss.hp.toLocaleString() + (boss.hp===0?' クリア！':'');
   ctx.clearRect(0,0,W,H);
-  ctx.fillStyle='#e53935'; bossCells.forEach(c=>ctx.fillRect(c.x,c.y,c.w,c.h));
+  ctx.fillStyle='#e53935';
+  const shx=bossShake.t>0?bossShake.x*(bossShake.t/6):0, shy=bossShake.t>0?bossShake.y*(bossShake.t/6):0;
+  if(bossShake.t>0)bossShake.t--;
+  bossCells.forEach(c=>ctx.fillRect(c.x+shx,c.y+shy,c.w,c.h));
   ctx.fillStyle='#fff'; ctx.fillRect(20,20,360,12);
   ctx.fillStyle='#66bb6a'; ctx.fillRect(20,20,360*boss.hp/boss.maxHp,12);
   if(drag){
