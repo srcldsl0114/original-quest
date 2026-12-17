@@ -27,7 +27,9 @@ function hitBoss(x, y) {
   return bossCells.some(c => x+R > c.x && x-R < c.x+c.w && y+R > c.y && y-R < c.y+c.h);
 }
 // ダメージ計算シートの倍率（仮: 攻撃力38076、属性効果超絶、キラーなし）
-const ATK = 38076, ATTR = 2.9998;
+// キャラ設定シートの値（シートを変えたらここも合わせる）
+const CONFIG = { initialSpeedRate: 1, decelerationRate: 0.99, stopSpeed: 0.3, ballDiameter: 30, attack: 38076, attrRate: 2.9998 };
+const ATK = CONFIG.attack, ATTR = CONFIG.attrRate;
 let ball = { x: W/2, y: H-60, vx: 0, vy: 0, moving: false };
 let drag = null, hitCooldown = 0;
 function pos(e){ const r=cv.getBoundingClientRect(); return { x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height }; }
@@ -35,7 +37,7 @@ cv.addEventListener('pointerdown', e => { const p=pos(e); if(!ball.moving && Mat
 cv.addEventListener('pointermove', e => { if(drag) drag=pos(e); });
 cv.addEventListener('pointerup', () => {
   if(!drag) return;
-  ball.vx=(ball.x-drag.x)/7; ball.vy=(ball.y-drag.y)/7;
+  ball.vx=(ball.x-drag.x)/7*CONFIG.initialSpeedRate; ball.vy=(ball.y-drag.y)/7*CONFIG.initialSpeedRate;
   ball.moving=true; drag=null;
 });
 function step(){
@@ -50,8 +52,8 @@ function step(){
       const dx=ball.x-boss.x, dy=ball.y-boss.y, d=Math.hypot(dx,dy)||1;
       ball.vx=dx/d*Math.abs(ball.vx||3); ball.vy=dy/d*Math.abs(ball.vy||3);
     }
-    ball.vx*=0.99; ball.vy*=0.99;
-    if(Math.hypot(ball.vx,ball.vy)<0.3)ball.moving=false;
+    ball.vx*=CONFIG.decelerationRate; ball.vy*=CONFIG.decelerationRate;
+    if(Math.hypot(ball.vx,ball.vy)<CONFIG.stopSpeed)ball.moving=false;
   }
   document.getElementById('hp').textContent = boss.hp.toLocaleString() + (boss.hp===0?' クリア！':'');
   ctx.clearRect(0,0,W,H);
