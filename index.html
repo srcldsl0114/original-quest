@@ -61,7 +61,7 @@ function hitBoss(x, y, prevX, prevY) {
   if(bestD>=MYHIT) return null;
   // 入ってきた方向の面を法線にする（上から当たれば上へ跳ねる）
   if(REFLECT_MODE==='radial' || prevX==null){
-    const dx=best.x-best.enemy.x, dy=best.y-best.enemy.y, d=Math.hypot(dx,dy)||1;
+    const dx=best.x-best.enemy.x, dy=best.y-best.enemy.y, // 反射の瞬間は判定1pxの接触点で法線を取る d=Math.hypot(dx,dy)||1;
     best.normal={x:dx/d,y:dy/d};
   } else if(Math.abs(y-prevY)>=Math.abs(x-prevX)) best.normal={x:0,y:y>prevY?-1:1};
   else best.normal={x:x>prevX?-1:1,y:0};
