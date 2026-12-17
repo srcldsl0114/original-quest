@@ -39,6 +39,7 @@ function hitBoss(x, y, prevX, prevY) {
   // キャラ判定は綺麗な円。敵の四角形に最も近い点が当たった点
   let best=null, bestD=Infinity;
   for (const c of bossCells) {
+    if(Math.abs(c.x-x)>60||Math.abs(c.y-y)>60) continue;
     const px=Math.max(c.x,Math.min(x,c.x+c.w)), py=Math.max(c.y,Math.min(y,c.y+c.h));
     const d=Math.hypot(x-px,y-py);
     if(d<bestD){bestD=d;best={x:px,y:py,enemy:c.enemy};}
