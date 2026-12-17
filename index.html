@@ -68,6 +68,7 @@ cv.addEventListener('pointerup', () => {
   ball.moving=true; drag=null;
 });
 function step(){
+  if(bossShake.t>0){ boss.x+=bossShake.x/6; boss.y+=bossShake.y/6; bossShake.t--; buildBossCells(); }
   // ヒットバック: 敵の当たり判定がわずかに揺れ動く
   if(ball.moving){
     // 1ピクセルずつ進めて、触れた瞬間の位置で反射する（入射角=反射角）
@@ -85,9 +86,8 @@ function step(){
         const dmg=Math.round(CONFIG.attack*CONFIG.attrRate);
         boss.hp=Math.max(0,boss.hp-dmg); hitCooldown=20;
         // 反射キャラ: 当たった点から中心方向へ敵が揺れる
-        bossShake={x:-contact.normal.x*3, y:-contact.normal.y*3, t:6};
-        recentHits.push(performance.now()); recentHits=recentHits.filter(t=>performance.now()-t<1000);
-        if(recentHits.length>=4){ ball.vx += (ball.x<boss.x?-2:2); recentHits=[]; } // カンカン回避
+        boss.x+=-contact.normal.x*3; boss.y+=-contact.normal.y*3; buildBossCells(); bossShake={x:contact.normal.x*3, y:contact.normal.y*3, t:6};
+
         let dx=contact.normal.x, dy=contact.normal.y;
         const d=Math.hypot(dx,dy)||1; dx/=d; dy/=d;
         const dot=ball.vx*dx+ball.vy*dy;
@@ -103,9 +103,7 @@ function step(){
   document.getElementById('hp').textContent = boss.hp.toLocaleString() + (boss.hp===0?' クリア！':'');
   ctx.clearRect(0,0,W,H);
   ctx.fillStyle='#e53935';
-  const shx=bossShake.t>0?bossShake.x*(bossShake.t/6):0, shy=bossShake.t>0?bossShake.y*(bossShake.t/6):0;
-  if(bossShake.t>0)bossShake.t--;
-  bossCells.forEach(c=>ctx.fillRect(c.x+shx,c.y+shy,c.w,c.h));
+  bossCells.forEach(c=>ctx.fillRect(c.x,c.y,c.w,c.h));
   ctx.fillStyle='#fff'; ctx.fillRect(20,20,360,12);
   ctx.fillStyle='#66bb6a'; ctx.fillRect(20,20,360*boss.hp/boss.maxHp,12);
   if(drag){
