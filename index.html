@@ -50,7 +50,7 @@ function hitBoss(x, y, prevX, prevY) {
     const d=Math.hypot(x-px,y-py);
     if(d<bestD){bestD=d;best={x:px,y:py};}
   }
-  if(bestD>=3) return null; // キャラ判定は中心3px
+  if(bestD>=1) return null; // 当たり判定1pxで反射
   // 入ってきた方向の面を法線にする（上から当たれば上へ跳ねる）
   if(prevX!=null && Math.abs(y-prevY)>=Math.abs(x-prevX)) best.normal={x:0,y:y>prevY?-1:1};
   else if(prevX!=null) best.normal={x:x>prevX?-1:1,y:0};
