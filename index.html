@@ -13,6 +13,7 @@
 <div id="info">ボスHP: <span id="hp"></span></div>
 <canvas id="game" width="400" height="450"></canvas>
 <div>ボールを引っ張って撃つ</div>
+<div>反射モード: <select id="reflectMode"><option value="face">面</option><option value="radial">放射</option></select></div>
 <div>自分の判定: <input id="myHit" type="range" min="1" max="30" value="1"> <span id="myHitVal">1</span>px</div>
 <div>判定ピクセル: <input id="cell" type="range" min="1" max="15" value="3"> <span id="cellVal">3</span>px</div>
 <script>
@@ -26,7 +27,7 @@ const enemies = [
 ];
 const boss = enemies[0];
 // ボスの判定は円ではなく、四角形を集めて円に似せた形
-let CELL = 3, MYHIT = 1, bossCells = []; // 全敵の判定セル（enemy参照付き）
+let CELL = 3, MYHIT = 1, REFLECT_MODE = 'face', bossCells = []; // 全敵の判定セル（enemy参照付き）
 function buildBossCells() {
   bossCells = [];
   for (const e of enemies) {
@@ -39,6 +40,7 @@ function buildBossCells() {
   }
 }
 buildBossCells();
+document.getElementById('reflectMode').addEventListener('change',e=>REFLECT_MODE=e.target.value);
 document.getElementById('myHit').addEventListener('input', e => {
   MYHIT = Number(e.target.value);
   document.getElementById('myHitVal').textContent = MYHIT;
@@ -58,9 +60,11 @@ function hitBoss(x, y, prevX, prevY) {
   }
   if(bestD>=MYHIT) return null;
   // 入ってきた方向の面を法線にする（上から当たれば上へ跳ねる）
-  if(prevX!=null && Math.abs(y-prevY)>=Math.abs(x-prevX)) best.normal={x:0,y:y>prevY?-1:1};
-  else if(prevX!=null) best.normal={x:x>prevX?-1:1,y:0};
-  else { const dx=best.x-boss.x, dy=best.y-boss.y, d=Math.hypot(dx,dy)||1; best.normal={x:dx/d,y:dy/d}; }
+  if(REFLECT_MODE==='radial' || prevX==null){
+    const dx=best.x-best.enemy.x, dy=best.y-best.enemy.y, d=Math.hypot(dx,dy)||1;
+    best.normal={x:dx/d,y:dy/d};
+  } else if(Math.abs(y-prevY)>=Math.abs(x-prevX)) best.normal={x:0,y:y>prevY?-1:1};
+  else best.normal={x:x>prevX?-1:1,y:0};
   return best;
 }
 const CONFIG = { initialSpeedRate: 1, decelerationRate: 0.99, enemyHitDecelerationRate: 0.8, stopSpeed: 0.3, ballDiameter: 30, attack: 38076, attrRate: 2.9998 };
