@@ -18,14 +18,14 @@ const cv = document.getElementById('game'), ctx = cv.getContext('2d');
 const W = 400, H = 450, R = 15;
 const boss = { x: 200, y: 110, r: 45, hp: 5000000, maxHp: 5000000 };
 // ボスの判定は円ではなく、四角形を集めて円に似せた形
-const CELL = 2, bossCells = [];
-for (let gy = -23; gy < 23; gy++) for (let gx = -23; gx < 23; gx++) {
+const CELL = 3, bossCells = [];
+for (let gy = -15; gy < 15; gy++) for (let gx = -15; gx < 15; gx++) {
   const cx = boss.x + gx*CELL + CELL/2, cy = boss.y + gy*CELL + CELL/2;
   if (Math.hypot(cx-boss.x, cy-boss.y) < boss.r) bossCells.push({ x: boss.x+gx*CELL, y: boss.y+gy*CELL, w: CELL, h: CELL });
 }
 function hitBoss(x, y) {
   // 動かすキャラの判定も、四角形を集めて円に似せた形
-  for (let gy = -8; gy < 8; gy++) for (let gx = -8; gx < 8; gx++) {
+  for (let gy = -5; gy < 5; gy++) for (let gx = -5; gx < 5; gx++) {
     const cx = x + gx*CELL + CELL/2, cy = y + gy*CELL + CELL/2;
     if (Math.hypot(cx-x, cy-y) >= R) continue;
     const cell = { x: x+gx*CELL, y: y+gy*CELL, w: CELL, h: CELL };
