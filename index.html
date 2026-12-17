@@ -98,7 +98,7 @@ function step(){
         const dmg=Math.round(CONFIG.attack*CONFIG.attrRate);
         contact.enemy.hp=Math.max(0,contact.enemy.hp-dmg); hitCooldown=2;
         // 反射キャラ: 当たった点から中心方向へ敵が揺れる
-        contact.enemy.x+=-contact.normal.x*6; contact.enemy.y+=-contact.normal.y*6; buildBossCells(); bossShake={x:contact.normal.x*6, y:contact.normal.y*6, t:10, enemy:contact.enemy};
+        if(Math.hypot(ball.vx,ball.vy)>3){ contact.enemy.x+=-contact.normal.x*6; contact.enemy.y+=-contact.normal.y*6; buildBossCells(); bossShake={x:contact.normal.x*6, y:contact.normal.y*6, t:10, enemy:contact.enemy}; }
 
         let dx=contact.normal.x, dy=contact.normal.y;
         const d=Math.hypot(dx,dy)||1; dx/=d; dy/=d;
