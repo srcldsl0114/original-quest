@@ -102,7 +102,7 @@ function step(){
       if(ball.x>W-R){ball.x=W-R;ball.vx=-Math.abs(ball.vx);}
       if(ball.y<R){ball.y=R;ball.vy=Math.abs(ball.vy);}
       if(ball.y>H-R){ball.y=H-R;ball.vy=-Math.abs(ball.vy);}
-      if(hitCooldown>0)hitCooldown--;
+      if(hitCooldown>0 && hitCooldown<900)hitCooldown--;
       const contact=hitBoss(ball.x,ball.y,prevX,prevY);
       if(contact && hitCooldown===0 && !contact.enemy.inside){
         const dmg=Math.round(CONFIG.attack*CONFIG.attrRate);
