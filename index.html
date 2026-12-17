@@ -125,7 +125,7 @@ function step(){
   for (const e of enemies) { if (e.hp<=0) continue; ctx.fillStyle=e.color; ctx.beginPath(); ctx.arc(e.x,e.y,e.r,0,Math.PI*2); ctx.fill(); }
   ctx.fillStyle='#fff'; ctx.fillRect(20,20,360,12);
   ctx.fillStyle='#66bb6a'; ctx.fillRect(20,20,360*enemies[0].hp/enemies[0].maxHp,12);
-  if(drag){
+  if(drag && Math.hypot(drag.x-ball.x,drag.y-ball.y)>=100){
     // ガイド: 発射方向と1反射まで見える線
     let gx=ball.x, gy=ball.y, vx=(ball.x-drag.x)/7, vy=(ball.y-drag.y)/7;
     const sp=Math.hypot(vx,vy)||1; vx=vx/sp; vy=vy/sp;
