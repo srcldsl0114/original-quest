@@ -70,6 +70,7 @@ function step(){
     // 1ピクセルずつ進めて、触れた瞬間の位置で反射する（入射角=反射角）
     const speed=Math.hypot(ball.vx,ball.vy), steps=Math.max(1,Math.ceil(speed));
     for(let i=0;i<steps;i++){
+      const prevX=ball.x, prevY=ball.y;
       ball.x+=ball.vx/steps; ball.y+=ball.vy/steps;
       if(ball.x<R){ball.x=R;ball.vx=Math.abs(ball.vx);}
       if(ball.x>W-R){ball.x=W-R;ball.vx=-Math.abs(ball.vx);}
@@ -85,6 +86,7 @@ function step(){
         const dot=ball.vx*dx+ball.vy*dy;
         if(dot<0){ ball.vx-=2*dot*dx; ball.vy-=2*dot*dy; }
         ball.vx*=CONFIG.enemyHitDecelerationRate; ball.vy*=CONFIG.enemyHitDecelerationRate;
+        ball.x=prevX; ball.y=prevY; // 敵判定に入り込まないよう押し戻す
         break;
       }
     }
