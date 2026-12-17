@@ -24,7 +24,14 @@ for (let gy = -23; gy < 23; gy++) for (let gx = -23; gx < 23; gx++) {
   if (Math.hypot(cx-boss.x, cy-boss.y) < boss.r) bossCells.push({ x: boss.x+gx*CELL, y: boss.y+gy*CELL, w: CELL, h: CELL });
 }
 function hitBoss(x, y) {
-  return bossCells.some(c => x+R > c.x && x-R < c.x+c.w && y+R > c.y && y-R < c.y+c.h);
+  // 動かすキャラの判定も、四角形を集めて円に似せた形
+  for (let gy = -8; gy < 8; gy++) for (let gx = -8; gx < 8; gx++) {
+    const cx = x + gx*CELL + CELL/2, cy = y + gy*CELL + CELL/2;
+    if (Math.hypot(cx-x, cy-y) >= R) continue;
+    const cell = { x: x+gx*CELL, y: y+gy*CELL, w: CELL, h: CELL };
+    if (bossCells.some(c => cell.x+cell.w > c.x && cell.x < c.x+c.w && cell.y+cell.h > c.y && cell.y < c.y+c.h)) return true;
+  }
+  return false;
 }
 // ダメージ計算シートの倍率（仮: 攻撃力38076、属性効果超絶、キラーなし）
 // キャラ設定シートの値（シートを変えたらここも合わせる）
