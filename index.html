@@ -83,7 +83,7 @@ cv.addEventListener('pointerup', () => {
   if(Math.hypot(drag.x-ball.x,drag.y-ball.y)<100){ drag=null; return; } // 100px未満は引っ張り取り消し
   const _d=Math.hypot(ball.x-drag.x,ball.y-drag.y)||1;
   // スピード→進む距離: 100→4000, 200→7500, 300→11000, 400→14000ドット
-  const spd=CONFIG.speed||200;
+  const spd=ball.speed||CONFIG.speed||200;
   const dist=-0.0125*spd*spd+39.75*spd+125; // グラフの計算式
   const v0=-0.00015*spd*spd+0.201*spd+18.5; /* 減速率は全員固定 */
   ball.vx=(ball.x-drag.x)/_d*v0; ball.vy=(ball.y-drag.y)/_d*v0;
@@ -105,7 +105,7 @@ function step(){
       if(hitCooldown>0 && hitCooldown<900)hitCooldown--;
       const contact=hitBoss(ball.x,ball.y,prevX,prevY);
       if(contact && hitCooldown===0 && !contact.enemy.inside){
-        const dmg=Math.round(CONFIG.attack*CONFIG.attrRate);
+        const dmg=Math.round((ball.attack||CONFIG.attack)*CONFIG.attrRate);
         contact.enemy.hp=Math.max(0,contact.enemy.hp-dmg); contact.enemy.turnDmg=(contact.enemy.turnDmg||0)+dmg; effects=effects.filter(ef=>!(ef.type==='damage'&&ef.enemy===contact.enemy)); effects.push({x:contact.enemy.x,y:contact.enemy.y-contact.enemy.r-10,t:9999,dmg:contact.enemy.turnDmg,type:'damage',enemy:contact.enemy}); hitCooldown=2;
         // 反射キャラ: 当たった点から中心方向へ敵が揺れる
         if(Math.hypot(ball.vx,ball.vy)>(CONFIG.hitbackMinSpeed??3)){ const hb=CONFIG.hitbackAmount??6;
@@ -212,7 +212,7 @@ fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrEL
     if(map['判定ピクセル']!=null){ CELL = map['判定ピクセル']; buildBossCells(); }
     if(map['ヒットバック量']!=null) CONFIG.hitbackAmount = map['ヒットバック量'];
     if(map['ヒットバック最低速度']!=null) CONFIG.hitbackMinSpeed = map['ヒットバック最低速度'];
-    let hpSum=0; json.table.rows.slice(0,4).forEach((row,i)=>{ if(row.c[8]) allies[i].penetrate = row.c[8].v==='貫通'; if(row.c[6]) hpSum+=row.c[6].v; });
+    let hpSum=0; json.table.rows.slice(0,4).forEach((row,i)=>{ if(row.c[8]) allies[i].penetrate = row.c[8].v==='貫通'; if(row.c[4]) allies[i].speed=row.c[4].v; if(row.c[5]) allies[i].attack=row.c[5].v; if(row.c[6]) hpSum+=row.c[6].v; });
     if(hpSum){ myHp=hpSum; myMaxHp=hpSum; document.getElementById('myhpnum').textContent=myHp.toLocaleString(); }
     buildBossCells();
   }).catch(()=>{});
