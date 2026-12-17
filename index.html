@@ -74,7 +74,7 @@ let effects = [];
 let myHp = 100000, myMaxHp = 100000, turn = 1;
 let drag = null, hitCooldown = 0, hitback = 0, bossShake = {x:0,y:0,t:0}, recentHits = [];
 function pos(e){ const r=cv.getBoundingClientRect(); return { x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height }; }
-cv.addEventListener('pointerdown', e => { const p=pos(e); if(!ball.moving) drag={x:ball.x,y:ball.y,startX:p.x,startY:p.y}; });
+cv.addEventListener('pointerdown', e => { const p=pos(e); if(!ball.moving && effects.length===0) drag={x:ball.x,y:ball.y,startX:p.x,startY:p.y}; });
 cv.addEventListener('pointermove', e => { if(drag){ const p=pos(e); drag.x=ball.x+(p.x-drag.startX); drag.y=ball.y+(p.y-drag.startY); } });
 cv.addEventListener('pointerup', () => {
   if(!drag) return;
