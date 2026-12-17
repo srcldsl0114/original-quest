@@ -76,7 +76,12 @@ cv.addEventListener('pointerdown', e => { const p=pos(e); if(!ball.moving && Mat
 cv.addEventListener('pointermove', e => { if(drag) drag=pos(e); });
 cv.addEventListener('pointerup', () => {
   if(!drag) return;
-  const _d=Math.hypot(ball.x-drag.x,ball.y-drag.y)||1; ball.vx=(ball.x-drag.x)/_d*(CONFIG.initialSpeed||12)*CONFIG.initialSpeedRate; ball.vy=(ball.y-drag.y)/_d*(CONFIG.initialSpeed||12)*CONFIG.initialSpeedRate;
+  const _d=Math.hypot(ball.x-drag.x,ball.y-drag.y)||1;
+  // スピード→進む距離: 100→4000, 200→7500, 300→11000, 400→14000ドット
+  const spd=CONFIG.speed||200;
+  const dist=spd<=100?spd*40:spd<=200?4000+(spd-100)*35:spd<=300?7500+(spd-200)*35:11000+(spd-300)*30;
+  const v0=dist*(1-CONFIG.decelerationRate);
+  ball.vx=(ball.x-drag.x)/_d*v0; ball.vy=(ball.y-drag.y)/_d*v0;
   ball.moving=true; drag=null;
 });
 function step(){
@@ -158,6 +163,7 @@ fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrEL
     if(map['ボスY座標']!=null) boss.y = map['ボスY座標'];
     if(map['ボスHP']!=null){ boss.hp = map['ボスHP']; boss.maxHp = map['ボスHP']; }
     if(map['初速']!=null) CONFIG.initialSpeed = map['初速'];
+    if(map['スピード']!=null) CONFIG.speed = map['スピード'];
     if(map['ヒットバック量']!=null) CONFIG.hitbackAmount = map['ヒットバック量'];
     if(map['ヒットバック最低速度']!=null) CONFIG.hitbackMinSpeed = map['ヒットバック最低速度'];
     buildBossCells();
