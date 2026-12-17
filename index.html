@@ -35,18 +35,21 @@ document.getElementById('cell').addEventListener('input', e => {
   buildBossCells();
 });
 function hitBoss(x, y) {
-  // 動かすキャラの判定も、四角形を集めて円に似せた形
-  const n = Math.ceil(R / CELL);
-  for (let gy = -n; gy < n; gy++) for (let gx = -n; gx < n; gx++) {
+  // キャラと敵が当たった点を返す。法線はその点からキャラ中心への向き
+  for (let gy = -Math.ceil(R/CELL); gy < Math.ceil(R/CELL); gy++)
+  for (let gx = -Math.ceil(R/CELL); gx < Math.ceil(R/CELL); gx++) {
     const cx = x + gx*CELL + CELL/2, cy = y + gy*CELL + CELL/2;
     if (Math.hypot(cx-x, cy-y) >= R) continue;
     const cell = { x: x+gx*CELL, y: y+gy*CELL, w: CELL, h: CELL };
-    if (bossCells.some(c => cell.x+cell.w > c.x && cell.x < c.x+c.w && cell.y+cell.h > c.y && cell.y < c.y+c.h)) return true;
+    for (const c of bossCells) {
+      if (cell.x+cell.w > c.x && cell.x < c.x+c.w && cell.y+cell.h > c.y && cell.y < c.y+c.h) {
+        return { x: (Math.max(cell.x,c.x)+Math.min(cell.x+cell.w,c.x+c.w))/2,
+                 y: (Math.max(cell.y,c.y)+Math.min(cell.y+cell.h,c.y+c.h))/2 };
+      }
+    }
   }
-  return false;
+  return null;
 }
-// ダメージ計算シートの倍率（仮: 攻撃力38076、属性効果超絶、キラーなし）
-// キャラ設定シートの値（シートを変えたらここも合わせる）
 const CONFIG = { initialSpeedRate: 1, decelerationRate: 0.99, enemyHitDecelerationRate: 0.8, stopSpeed: 0.3, ballDiameter: 30, attack: 38076, attrRate: 2.9998 };
 const ATK = CONFIG.attack, ATTR = CONFIG.attrRate;
 let ball = { x: W/2, y: H-60, vx: 0, vy: 0, moving: false };
@@ -70,10 +73,11 @@ function step(){
       if(ball.y<R){ball.y=R;ball.vy=Math.abs(ball.vy);}
       if(ball.y>H-R){ball.y=H-R;ball.vy=-Math.abs(ball.vy);}
       if(hitCooldown>0)hitCooldown--;
-      if(hitBoss(ball.x,ball.y) && hitCooldown===0){
+      const contact=hitBoss(ball.x,ball.y);
+      if(contact && hitCooldown===0){
         const dmg=Math.round(ATK*ATTR);
         boss.hp=Math.max(0,boss.hp-dmg); hitCooldown=20;
-        let dx=ball.x-boss.x, dy=ball.y-boss.y;
+        let dx=ball.x-contact.x, dy=ball.y-contact.y;
         const d=Math.hypot(dx,dy)||1; dx/=d; dy/=d;
         const dot=ball.vx*dx+ball.vy*dy;
         if(dot<0){ ball.vx-=2*dot*dx; ball.vy-=2*dot*dy; }
