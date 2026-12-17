@@ -126,7 +126,7 @@ function step(){
       // 敵ターン: 生きてる敵が攻撃してくる
       for(const e of enemies){ if(e.hp<=0) continue;
         e.countdown??=e.attackTurn??2;
-        if(e.countdown<=1){ myHp=Math.max(0,myHp-(e.attack||5000)); e.countdown=e.attackTurn??2; }
+        if(e.countdown<=1){ myHp=Math.max(0,myHp-(e.attack||5000)); e.countdown=e.waitTurn??e.attackTurn??2; }
         else e.countdown--;
       }
       turn++;
@@ -196,7 +196,7 @@ fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrEL
     const start=rows.findIndex(r=>r[0]==='名前');
     if(start>=0){
       const list=rows.slice(start+1).filter(r=>r[0]&&typeof r[1]==='number').map((r,i)=>({
-        name:r[0], r:r[1]/2, x:r[2], y:r[3], hp:r[4], maxHp:r[4], attack:r[8]||5000, attackType:r[9], attackTurn:r[10]||2, countdown:r[10]||2, color:i===0?'#e53935':'#fb8c00'
+        name:r[0], r:r[1]/2, x:r[2], y:r[3], hp:r[4], maxHp:r[4], attack:r[8]||5000, attackType:r[9], attackTurn:r[10]||2, waitTurn:r[11]||r[10]||2, countdown:r[10]||2, color:i===0?'#e53935':'#fb8c00'
       }));
       if(list.length){ enemies.length=0; enemies.push(...list); buildBossCells(); }
     }
