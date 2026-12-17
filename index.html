@@ -213,7 +213,9 @@ fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrEL
       const list=rows.slice(start+1).filter(r=>r[0]&&typeof r[1]==='number').map((r,i)=>({
         name:r[0], r:r[1]/2, x:r[2], y:r[3], hp:r[4], maxHp:r[4], attack:r[8]||5000, attackType:r[9], attackTurn:r[10]||2, waitTurn:r[11]||r[10]||2, countdown:r[10]||2, color:i===0?'#e53935':'#fb8c00'
       }));
-      if(list.length){ enemies.length=0; enemies.push(...list); buildBossCells(); }
+      if(list.length){ enemies.length=0; enemies.push(...list); buildBossCells();
+        for(const a of allies) for(const e of enemies){ if(Math.hypot(a.x-e.x,a.y-e.y)<e.r+R){ a.y=Math.min(H-R,e.y+e.r+R+4); } }
+      }
     }
   }).catch(()=>{});
 </script>
