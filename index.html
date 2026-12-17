@@ -50,7 +50,7 @@ function hitBoss(x, y) {
     const d=Math.hypot(x-px,y-py);
     if(d<bestD){bestD=d;best={x:px,y:py};}
   }
-  if(bestD>=R) return null;
+  if(bestD>=3) return null; // キャラ判定は中心3px
   const dx=best.x-boss.x, dy=best.y-boss.y, d=Math.hypot(dx,dy)||1;
   best.normal={x:dx/d,y:dy/d};
   return best;
