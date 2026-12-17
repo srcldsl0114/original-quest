@@ -17,6 +17,15 @@
 const cv = document.getElementById('game'), ctx = cv.getContext('2d');
 const W = 400, H = 450, R = 15;
 const boss = { x: 200, y: 110, r: 45, hp: 5000000, maxHp: 5000000 };
+// ボスの判定は円ではなく、四角形を集めて円に似せた形
+const CELL = 15, bossCells = [];
+for (let gy = -3; gy < 3; gy++) for (let gx = -3; gx < 3; gx++) {
+  const cx = boss.x + gx*CELL + CELL/2, cy = boss.y + gy*CELL + CELL/2;
+  if (Math.hypot(cx-boss.x, cy-boss.y) < boss.r) bossCells.push({ x: boss.x+gx*CELL, y: boss.y+gy*CELL, w: CELL, h: CELL });
+}
+function hitBoss(x, y) {
+  return bossCells.some(c => x+R > c.x && x-R < c.x+c.w && y+R > c.y && y-R < c.y+c.h);
+}
 // ダメージ計算シートの倍率（仮: 攻撃力38076、属性効果超絶、キラーなし）
 const ATK = 38076, ATTR = 2.9998;
 let ball = { x: W/2, y: H-60, vx: 0, vy: 0, moving: false };
@@ -35,7 +44,7 @@ function step(){
     if(ball.x<R||ball.x>W-R){ball.vx*=-1;ball.x=Math.max(R,Math.min(W-R,ball.x));}
     if(ball.y<R||ball.y>H-R){ball.vy*=-1;ball.y=Math.max(R,Math.min(H-R,ball.y));}
     if(hitCooldown>0)hitCooldown--;
-    if(Math.hypot(ball.x-boss.x,ball.y-boss.y)<R+boss.r && hitCooldown===0){
+    if(hitBoss(ball.x,ball.y) && hitCooldown===0){
       const dmg=Math.round(ATK*ATTR);
       boss.hp=Math.max(0,boss.hp-dmg); hitCooldown=20;
       const dx=ball.x-boss.x, dy=ball.y-boss.y, d=Math.hypot(dx,dy)||1;
@@ -46,7 +55,7 @@ function step(){
   }
   document.getElementById('hp').textContent = boss.hp.toLocaleString() + (boss.hp===0?' クリア！':'');
   ctx.clearRect(0,0,W,H);
-  ctx.fillStyle='#e53935'; ctx.beginPath(); ctx.arc(boss.x,boss.y,boss.r,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#e53935'; bossCells.forEach(c=>ctx.fillRect(c.x,c.y,c.w,c.h));
   ctx.fillStyle='#fff'; ctx.fillRect(20,20,360,12);
   ctx.fillStyle='#66bb6a'; ctx.fillRect(20,20,360*boss.hp/boss.maxHp,12);
   if(drag){ ctx.strokeStyle='#fff'; ctx.setLineDash([4,4]); ctx.beginPath();
