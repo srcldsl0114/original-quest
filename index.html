@@ -69,7 +69,9 @@ function hitBoss(x, y, prevX, prevY) {
 }
 const CONFIG = { initialSpeedRate: 1, decelerationRate: 0.99, enemyHitDecelerationRate: 0.8, stopSpeed: 0.3, ballDiameter: 30, attack: 38076, attrRate: 2.9998 };
 const ATK = CONFIG.attack, ATTR = CONFIG.attrRate;
-let ball = { x: W/2, y: H-60, vx: 0, vy: 0, moving: false };
+let allies = [0,1,2,3].map(i=>({x:80+i*80,y:H-60,vx:0,vy:0,moving:false,color:['#ffd54f','#64b5f6','#81c784','#ba68c8'][i]}));
+let allyIndex = 0;
+let ball = allies[0];
 let effects = [];
 let myHp = 100000, myMaxHp = 100000, turn = 1;
 let drag = null, hitCooldown = 0, hitback = 0, bossShake = {x:0,y:0,t:0}, recentHits = [];
@@ -130,7 +132,7 @@ function step(){
         if(e.countdown<=1){ effects.push({x:e.x,y:e.y,t:60,delay:effects.length*(CONFIG.attackInterval||30),tx:ball.x,ty:ball.y,dmg:e.attack||5000,type:e.attackType,r:e.r}); myHp=Math.max(0,myHp-(e.attack||5000)); e.countdown=e.waitTurn??e.attackTurn??2; }
         else e.countdown--;
       }
-      turn++;
+      turn++; allyIndex=(allyIndex+1)%4; ball=allies[allyIndex];
       document.getElementById('mybar').style.width=(myHp/myMaxHp*100)+'%'; document.getElementById('myhpnum').textContent=myHp.toLocaleString();
     }
   }
@@ -162,7 +164,7 @@ function step(){
     }
     ctx.lineTo(gx,gy); ctx.stroke(); ctx.setLineDash([]);
   }
-  ctx.fillStyle='#ffd54f'; ctx.beginPath(); ctx.arc(ball.x,ball.y,R,0,Math.PI*2); ctx.fill();
+  for(const a of allies){ ctx.fillStyle=a.color; ctx.beginPath(); ctx.arc(a.x,a.y,R,0,Math.PI*2); ctx.fill(); }
   for(const ef of effects){ if(ef.delay>0){ef.delay--; continue;}
     if(ef.type==='damage'){ ctx.fillStyle='#fff'; ctx.font='bold 16px sans-serif'; ctx.textAlign='center'; ctx.fillText(ef.dmg.toLocaleString(),ef.x,ef.y-(40-ef.t)); ef.t--; continue; }
     const pr=1-ef.t/60, px=ef.x+(ef.tx-ef.x)*pr, py=ef.y+(ef.ty-ef.y)*pr;
