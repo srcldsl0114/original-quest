@@ -101,8 +101,26 @@ function step(){
   ctx.fillStyle='#e53935'; bossCells.forEach(c=>ctx.fillRect(c.x,c.y,c.w,c.h));
   ctx.fillStyle='#fff'; ctx.fillRect(20,20,360,12);
   ctx.fillStyle='#66bb6a'; ctx.fillRect(20,20,360*boss.hp/boss.maxHp,12);
-  if(drag){ ctx.strokeStyle='#fff'; ctx.setLineDash([4,4]); ctx.beginPath();
-    ctx.moveTo(ball.x,ball.y); ctx.lineTo(ball.x+(ball.x-drag.x),ball.y+(ball.y-drag.y)); ctx.stroke(); ctx.setLineDash([]); }
+  if(drag){
+    // ガイド: 発射方向と1反射まで見える線
+    let gx=ball.x, gy=ball.y, vx=(ball.x-drag.x)/7, vy=(ball.y-drag.y)/7;
+    const sp=Math.hypot(vx,vy)||1; vx=vx/sp*3; vy=vy/sp*3;
+    ctx.strokeStyle='#fff'; ctx.setLineDash([4,4]); ctx.beginPath(); ctx.moveTo(gx,gy);
+    let reflected=false;
+    for(let i=0;i<600;i++){
+      gx+=vx; gy+=vy;
+      if(gx<R||gx>W-R){ if(reflected)break; vx*=-1; gx=Math.max(R,Math.min(W-R,gx)); reflected=true; ctx.lineTo(gx,gy); }
+      if(gy<R||gy>H-R){ if(reflected)break; vy*=-1; gy=Math.max(R,Math.min(H-R,gy)); reflected=true; ctx.lineTo(gx,gy); }
+      const contact=hitBoss(gx,gy);
+      if(contact){
+        if(reflected)break;
+        const dot=vx*contact.normal.x+vy*contact.normal.y;
+        if(dot<0){ vx-=2*dot*contact.normal.x; vy-=2*dot*contact.normal.y; }
+        reflected=true; ctx.lineTo(gx,gy);
+      }
+    }
+    ctx.lineTo(gx,gy); ctx.stroke(); ctx.setLineDash([]);
+  }
   ctx.fillStyle='#ffd54f'; ctx.beginPath(); ctx.arc(ball.x,ball.y,R,0,Math.PI*2); ctx.fill();
   requestAnimationFrame(step);
 }
