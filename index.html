@@ -80,7 +80,7 @@ cv.addEventListener('pointerup', () => {
   ball.moving=true; drag=null;
 });
 function step(){
-  if(bossShake.t>0){ bossShake.enemy.x+=bossShake.x/6; bossShake.enemy.y+=bossShake.y/6; bossShake.t--; buildBossCells(); }
+  if(bossShake.t>0){ bossShake.enemy.x+=bossShake.x/10; bossShake.enemy.y+=bossShake.y/10; bossShake.t--; buildBossCells(); }
   // ヒットバック: 敵の当たり判定がわずかに揺れ動く
   if(ball.moving){
     // 1ピクセルずつ進めて、触れた瞬間の位置で反射する（入射角=反射角）
@@ -98,7 +98,7 @@ function step(){
         const dmg=Math.round(CONFIG.attack*CONFIG.attrRate);
         contact.enemy.hp=Math.max(0,contact.enemy.hp-dmg); hitCooldown=2;
         // 反射キャラ: 当たった点から中心方向へ敵が揺れる
-        contact.enemy.x+=-contact.normal.x*3; contact.enemy.y+=-contact.normal.y*3; buildBossCells(); bossShake={x:contact.normal.x*3, y:contact.normal.y*3, t:6, enemy:contact.enemy};
+        contact.enemy.x+=-contact.normal.x*6; contact.enemy.y+=-contact.normal.y*6; buildBossCells(); bossShake={x:contact.normal.x*6, y:contact.normal.y*6, t:10, enemy:contact.enemy};
 
         let dx=contact.normal.x, dy=contact.normal.y;
         const d=Math.hypot(dx,dy)||1; dx/=d; dy/=d;
