@@ -104,7 +104,7 @@ function step(){
       if(ball.y>H-R){ball.y=H-R;ball.vy=-Math.abs(ball.vy);}
       if(hitCooldown>0)hitCooldown--;
       const contact=hitBoss(ball.x,ball.y,prevX,prevY);
-      if(contact && hitCooldown===0 && !contact.enemy.hitThisTurn){
+      if(contact && hitCooldown===0 && !contact.enemy.inside){
         const dmg=Math.round(CONFIG.attack*CONFIG.attrRate);
         contact.enemy.hp=Math.max(0,contact.enemy.hp-dmg); contact.enemy.turnDmg=(contact.enemy.turnDmg||0)+dmg; effects=effects.filter(ef=>!(ef.type==='damage'&&ef.enemy===contact.enemy)); effects.push({x:contact.enemy.x,y:contact.enemy.y-contact.enemy.r-10,t:9999,dmg:contact.enemy.turnDmg,type:'damage',enemy:contact.enemy}); hitCooldown=2;
         // 反射キャラ: 当たった点から中心方向へ敵が揺れる
@@ -114,7 +114,7 @@ function step(){
         const nx=contact.enemy.x+hdir.x*hb, ny=contact.enemy.y+hdir.y*hb;
         if(Math.hypot(nx-contact.enemy.homeX,ny-contact.enemy.homeY)<=hb){ moveEnemy(contact.enemy,nx,ny); } bossShake={x:contact.normal.x*hb, y:contact.normal.y*hb, t:10, enemy:contact.enemy}; }
 
-        if(ball.penetrate){ contact.enemy.hitThisTurn=true; hitCooldown=30; ball.vx*=CONFIG.enemyHitDecelerationRate; ball.vy*=CONFIG.enemyHitDecelerationRate; break; }
+        if(ball.penetrate){ contact.enemy.inside=true; hitCooldown=30; ball.vx*=CONFIG.enemyHitDecelerationRate; ball.vy*=CONFIG.enemyHitDecelerationRate; break; }
         let dx=contact.normal.x, dy=contact.normal.y;
         const d=Math.hypot(dx,dy)||1; dx/=d; dy/=d;
         const dot=ball.vx*dx+ball.vy*dy;
@@ -125,11 +125,12 @@ function step(){
         break;
       }
     }
+    for(const e of enemies){ if(Math.hypot(ball.x-e.x,ball.y-e.y)>e.r+MYHIT) e.inside=false; }
     ball.vx*=CONFIG.decelerationRate; ball.vy*=CONFIG.decelerationRate;
     if(Math.hypot(ball.vx,ball.vy)<CONFIG.stopSpeed && ball.moving){
       ball.moving=false;
       // 敵ターン: 生きてる敵が攻撃してくる
-      effects=effects.filter(ef=>ef.type!=='damage'); enemies.forEach(e=>e.hitThisTurn=false); for(const e of enemies){ e.turnDmg=0; if(e.hp<=0) continue;
+      effects=effects.filter(ef=>ef.type!=='damage');  for(const e of enemies){ e.turnDmg=0; if(e.hp<=0) continue;
         e.countdown??=e.attackTurn??2;
         if(e.countdown<=1){ const near=allies.reduce((a,b)=>Math.hypot(b.x-e.x,b.y-e.y)<Math.hypot(a.x-e.x,a.y-e.y)?b:a,allies[0]); effects.push({x:e.x,y:e.y,t:60,delay:effects.length*(CONFIG.attackInterval||30),tx:near.x,ty:near.y,dmg:e.attack||5000,type:e.attackType,r:e.r}); myHp=Math.max(0,myHp-(e.attack||5000)); e.countdown=e.waitTurn??e.attackTurn??2; }
         else e.countdown--;
