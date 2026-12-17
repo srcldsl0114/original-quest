@@ -85,7 +85,7 @@ cv.addEventListener('pointerup', () => {
   ball.moving=true; drag=null;
 });
 function step(){
-  if(bossShake.t>0){ bossShake.enemy.x+=bossShake.x/10; bossShake.enemy.y+=bossShake.y/10; bossShake.t--; buildBossCells(); }
+  if(bossShake.t>0){ bossShake.t--; const e=bossShake.enemy; e.x+=(e.homeX-e.x)*0.3; e.y+=(e.homeY-e.y)*0.3; if(bossShake.t===0){e.x=e.homeX;e.y=e.homeY;} buildBossCells(); }
   // ヒットバック: 敵の当たり判定がわずかに揺れ動く
   if(ball.moving){
     // 1ピクセルずつ進めて、触れた瞬間の位置で反射する（入射角=反射角）
