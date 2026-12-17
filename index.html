@@ -70,6 +70,7 @@ function hitBoss(x, y, prevX, prevY) {
 const CONFIG = { initialSpeedRate: 1, decelerationRate: 0.99, enemyHitDecelerationRate: 0.8, stopSpeed: 0.3, ballDiameter: 30, attack: 38076, attrRate: 2.9998 };
 const ATK = CONFIG.attack, ATTR = CONFIG.attrRate;
 let ball = { x: W/2, y: H-60, vx: 0, vy: 0, moving: false };
+let effects = [];
 let myHp = 100000, myMaxHp = 100000, turn = 1;
 let drag = null, hitCooldown = 0, hitback = 0, bossShake = {x:0,y:0,t:0}, recentHits = [];
 function pos(e){ const r=cv.getBoundingClientRect(); return { x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height }; }
@@ -126,7 +127,7 @@ function step(){
       // 敵ターン: 生きてる敵が攻撃してくる
       for(const e of enemies){ if(e.hp<=0) continue;
         e.countdown??=e.attackTurn??2;
-        if(e.countdown<=1){ myHp=Math.max(0,myHp-(e.attack||5000)); e.countdown=e.waitTurn??e.attackTurn??2; }
+        if(e.countdown<=1){ effects.push({x:e.x,y:e.y,t:20}); myHp=Math.max(0,myHp-(e.attack||5000)); e.countdown=e.waitTurn??e.attackTurn??2; }
         else e.countdown--;
       }
       turn++;
@@ -162,6 +163,8 @@ function step(){
     ctx.lineTo(gx,gy); ctx.stroke(); ctx.setLineDash([]);
   }
   ctx.fillStyle='#ffd54f'; ctx.beginPath(); ctx.arc(ball.x,ball.y,R,0,Math.PI*2); ctx.fill();
+  for(const ef of effects){ ctx.strokeStyle='rgba(255,80,80,'+(ef.t/20)+')'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(ef.x,ef.y,(20-ef.t)*4,0,Math.PI*2); ctx.stroke(); ef.t--; }
+  effects=effects.filter(ef=>ef.t>0);
   requestAnimationFrame(step);
 }
 step();
