@@ -13,11 +13,12 @@
 <div id="info">ボスHP: <span id="hp"></span></div>
 <canvas id="game" width="400" height="450"></canvas>
 <div>ボールを引っ張って撃つ</div>
+<div>ボスサイズ: <input id="bossSize" type="range" min="30" max="200" value="90"> <span id="bossSizeVal">90</span>px　X: <input id="bossX" type="range" min="0" max="400" value="200"> <span id="bossXVal">200</span>　Y: <input id="bossY" type="range" min="0" max="450" value="110"> <span id="bossYVal">110</span></div>
 <div>判定ピクセル: <input id="cell" type="range" min="1" max="15" value="3"> <span id="cellVal">3</span>px</div>
 <script>
 const cv = document.getElementById('game'), ctx = cv.getContext('2d');
 const W = 400, H = 450, R = 15;
-const boss = { x: 200, y: 110, r: 45, hp: 5000000, maxHp: 5000000 };
+const boss = { x: 200, y: 110, r: 45, hp: 5000000, maxHp: 5000000 }; // キャラ設定シート: ボスサイズ90、座標(200,110)、HP5000000
 // ボスの判定は円ではなく、四角形を集めて円に似せた形
 let CELL = 3, bossCells = [];
 function buildBossCells() {
@@ -29,6 +30,13 @@ function buildBossCells() {
   }
 }
 buildBossCells();
+for (const [id,key,scale] of [['bossSize','r',0.5],['bossX','x',1],['bossY','y',1]]) {
+  document.getElementById(id).addEventListener('input', e => {
+    boss[key] = Number(e.target.value) * scale;
+    document.getElementById(id+'Val').textContent = e.target.value;
+    buildBossCells();
+  });
+}
 document.getElementById('cell').addEventListener('input', e => {
   CELL = Number(e.target.value);
   document.getElementById('cellVal').textContent = CELL;
