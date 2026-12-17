@@ -141,7 +141,7 @@ function step(){
 }
 step();
 // スプレッドシート「キャラ設定」から値を読む（リンク共有が必要）
-fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrELoifC0JwSbs/gviz/tq?tqx=out:json&sheet=' + encodeURIComponent('キャラ設定'))
+fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrELoifC0JwSbs/gviz/tq?tqx=out:json&sheet=' + encodeURIComponent('オリジナルクエスト'))
   .then(r => r.text()).then(t => {
     const json = JSON.parse(t.substring(t.indexOf('{'), t.lastIndexOf('}')+1));
     const map = {};
@@ -157,6 +157,18 @@ fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrEL
     if(map['ボスY座標']!=null) boss.y = map['ボスY座標'];
     if(map['ボスHP']!=null){ boss.hp = map['ボスHP']; boss.maxHp = map['ボスHP']; }
     buildBossCells();
+  }).catch(()=>{});
+fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrELoifC0JwSbs/gviz/tq?tqx=out:json&sheet=' + encodeURIComponent('オリジナルクエスト'))
+  .then(r=>r.text()).then(t=>{
+    const json=JSON.parse(t.substring(t.indexOf('{'),t.lastIndexOf('}')+1));
+    const rows=json.table.rows.map(r=>r.c.map(c=>c?c.v:null));
+    const start=rows.findIndex(r=>r[0]==='名前');
+    if(start>=0){
+      const list=rows.slice(start+1).filter(r=>r[0]&&typeof r[1]==='number').map((r,i)=>({
+        name:r[0], r:r[1]/2, x:r[2], y:r[3], hp:r[4], maxHp:r[4], color:i===0?'#e53935':'#fb8c00'
+      }));
+      if(list.length){ enemies.length=0; enemies.push(...list); buildBossCells(); }
+    }
   }).catch(()=>{});
 </script>
 </body>
