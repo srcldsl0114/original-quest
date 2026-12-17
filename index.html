@@ -141,7 +141,7 @@ function step(){
         if(reflected)break;
         const dot=vx*contact.normal.x+vy*contact.normal.y;
         if(dot<0){ vx-=2*dot*contact.normal.x; vy-=2*dot*contact.normal.y; }
-        reflected=true; ctx.lineTo(gx,gy);
+        reflected=true; ctx.lineTo(gx,gy); gx+=vx*2; gy+=vy*2;
       }
     }
     ctx.lineTo(gx,gy); ctx.stroke(); ctx.setLineDash([]);
