@@ -107,11 +107,11 @@ function step(){
     ball.vx*=CONFIG.decelerationRate; ball.vy*=CONFIG.decelerationRate;
     if(Math.hypot(ball.vx,ball.vy)<CONFIG.stopSpeed)ball.moving=false;
   }
-  document.getElementById('hp').textContent = boss.hp.toLocaleString() + (boss.hp===0?' クリア！':'');
+  document.getElementById('hp').textContent = enemies[0].hp.toLocaleString() + (enemies[0].hp===0?' クリア！':'');
   ctx.clearRect(0,0,W,H);
   bossCells.forEach(c=>{ ctx.fillStyle=c.enemy.color; ctx.fillRect(c.x,c.y,c.w,c.h); });
   ctx.fillStyle='#fff'; ctx.fillRect(20,20,360,12);
-  ctx.fillStyle='#66bb6a'; ctx.fillRect(20,20,360*boss.hp/boss.maxHp,12);
+  ctx.fillStyle='#66bb6a'; ctx.fillRect(20,20,360*enemies[0].hp/enemies[0].maxHp,12);
   if(drag){
     // ガイド: 発射方向と1反射まで見える線
     let gx=ball.x, gy=ball.y, vx=(ball.x-drag.x)/7, vy=(ball.y-drag.y)/7;
