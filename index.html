@@ -13,19 +13,31 @@
 <div id="info">ボスHP: <span id="hp"></span></div>
 <canvas id="game" width="400" height="450"></canvas>
 <div>ボールを引っ張って撃つ</div>
+<div>判定ピクセル: <input id="cell" type="range" min="1" max="15" value="3"> <span id="cellVal">3</span>px</div>
 <script>
 const cv = document.getElementById('game'), ctx = cv.getContext('2d');
 const W = 400, H = 450, R = 15;
 const boss = { x: 200, y: 110, r: 45, hp: 5000000, maxHp: 5000000 };
 // ボスの判定は円ではなく、四角形を集めて円に似せた形
-const CELL = 3, bossCells = [];
-for (let gy = -15; gy < 15; gy++) for (let gx = -15; gx < 15; gx++) {
-  const cx = boss.x + gx*CELL + CELL/2, cy = boss.y + gy*CELL + CELL/2;
-  if (Math.hypot(cx-boss.x, cy-boss.y) < boss.r) bossCells.push({ x: boss.x+gx*CELL, y: boss.y+gy*CELL, w: CELL, h: CELL });
+let CELL = 3, bossCells = [];
+function buildBossCells() {
+  bossCells = [];
+  const n = Math.ceil(boss.r / CELL);
+  for (let gy = -n; gy < n; gy++) for (let gx = -n; gx < n; gx++) {
+    const cx = boss.x + gx*CELL + CELL/2, cy = boss.y + gy*CELL + CELL/2;
+    if (Math.hypot(cx-boss.x, cy-boss.y) < boss.r) bossCells.push({ x: boss.x+gx*CELL, y: boss.y+gy*CELL, w: CELL, h: CELL });
+  }
 }
+buildBossCells();
+document.getElementById('cell').addEventListener('input', e => {
+  CELL = Number(e.target.value);
+  document.getElementById('cellVal').textContent = CELL;
+  buildBossCells();
+});
 function hitBoss(x, y) {
   // 動かすキャラの判定も、四角形を集めて円に似せた形
-  for (let gy = -5; gy < 5; gy++) for (let gx = -5; gx < 5; gx++) {
+  const n = Math.ceil(R / CELL);
+  for (let gy = -n; gy < n; gy++) for (let gx = -n; gx < n; gx++) {
     const cx = x + gx*CELL + CELL/2, cy = y + gy*CELL + CELL/2;
     if (Math.hypot(cx-x, cy-y) >= R) continue;
     const cell = { x: x+gx*CELL, y: y+gy*CELL, w: CELL, h: CELL };
