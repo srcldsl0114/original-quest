@@ -56,8 +56,13 @@ function step(){
     if(hitBoss(ball.x,ball.y) && hitCooldown===0){
       const dmg=Math.round(ATK*ATTR);
       boss.hp=Math.max(0,boss.hp-dmg); hitCooldown=20;
-      const dx=ball.x-boss.x, dy=ball.y-boss.y, d=Math.hypot(dx,dy)||1;
-      ball.vx=dx/d*Math.abs(ball.vx||3)*CONFIG.enemyHitDecelerationRate; ball.vy=dy/d*Math.abs(ball.vy||3)*CONFIG.enemyHitDecelerationRate;
+      // 反射方向は接触点の法線で計算する（イレバン防止）
+      let dx=ball.x-boss.x, dy=ball.y-boss.y;
+      const d=Math.hypot(dx,dy)||1; dx/=d; dy/=d;
+      const dot=ball.vx*dx+ball.vy*dy;
+      if(dot<0){ ball.vx-=2*dot*dx; ball.vy-=2*dot*dy; }
+      ball.vx*=CONFIG.enemyHitDecelerationRate; ball.vy*=CONFIG.enemyHitDecelerationRate;
+      ball.x=boss.x+dx*(boss.r+R+1); ball.y=boss.y+dy*(boss.r+R+1);
     }
     ball.vx*=CONFIG.decelerationRate; ball.vy*=CONFIG.decelerationRate;
     if(Math.hypot(ball.vx,ball.vy)<CONFIG.stopSpeed)ball.moving=false;
