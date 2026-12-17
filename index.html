@@ -12,7 +12,7 @@
 <body>
 <div style="width:400px;height:12px;background:#333"><div id="bossbar" style="height:100%;background:#66bb6a;width:100%"></div></div>
 <canvas id="game" width="400" height="450"></canvas>
-<div style="width:400px;height:12px;background:#333"><div id="mybar" style="height:100%;background:#42a5f5;width:100%"></div></div>
+<div style="width:400px;height:12px;background:#333"><div id="mybar" style="height:100%;background:#42a5f5;width:100%"></div></div><span id="myhpnum" style="float:right"></span>
 <script>
 const cv = document.getElementById('game'), ctx = cv.getContext('2d');
 const W = 400, H = 450, R = 15;
@@ -126,7 +126,7 @@ function step(){
       // 敵ターン: 生きてる敵が攻撃してくる
       const alive=enemies.filter(e=>e.hp>0).length;
       myHp=Math.max(0,myHp-alive*5000); turn++;
-      document.getElementById('mybar').style.width=(myHp/myMaxHp*100)+'%';
+      document.getElementById('mybar').style.width=(myHp/myMaxHp*100)+'%'; document.getElementById('myhpnum').textContent=myHp.toLocaleString();
     }
   }
     ctx.clearRect(0,0,W,H);
