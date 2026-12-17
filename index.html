@@ -12,7 +12,6 @@
 <body>
 <div id="info">ボスHP: <span id="hp"></span></div>
 <canvas id="game" width="400" height="450"></canvas>
-<div>ボールを引っ張って撃つ</div>
 <script>
 const cv = document.getElementById('game'), ctx = cv.getContext('2d');
 const W = 400, H = 450, R = 15;
@@ -24,7 +23,7 @@ const enemies = [
 ];
 const boss = enemies[0];
 // ボスの判定は円ではなく、四角形を集めて円に似せた形
-let CELL = 3, MYHIT = 1, REFLECT_MODE = 'face', bossCells = []; // 全敵の判定セル（enemy参照付き）
+let CELL = 3, MYHIT = 3, REFLECT_MODE = 'face', bossCells = []; // 全敵の判定セル（enemy参照付き）
 function buildBossCells() {
   bossCells = [];
   for (const e of enemies) {
