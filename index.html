@@ -43,18 +43,17 @@ document.getElementById('cell').addEventListener('input', e => {
   buildBossCells();
 });
 function hitBoss(x, y) {
-  // キャラ判定は中心から上下左右に3pxでっぱった十字形
-  const points = [[0,0],[3,0],[-3,0],[0,3],[0,-3]];
-  for (const [ox,oy] of points) {
-    const px=x+ox, py=y+oy;
-    for (const c of bossCells) {
-      if (px>=c.x && px<c.x+c.w && py>=c.y && py<c.y+c.h) {
-        const dx=px-boss.x, dy=py-boss.y, d=Math.hypot(dx,dy)||1;
-        return { x:px, y:py, normal:{x:dx/d,y:dy/d} };
-      }
-    }
+  // キャラ判定は綺麗な円。敵の四角形に最も近い点が当たった点
+  let best=null, bestD=Infinity;
+  for (const c of bossCells) {
+    const px=Math.max(c.x,Math.min(x,c.x+c.w)), py=Math.max(c.y,Math.min(y,c.y+c.h));
+    const d=Math.hypot(x-px,y-py);
+    if(d<bestD){bestD=d;best={x:px,y:py};}
   }
-  return null;
+  if(bestD>=R) return null;
+  const dx=best.x-boss.x, dy=best.y-boss.y, d=Math.hypot(dx,dy)||1;
+  best.normal={x:dx/d,y:dy/d};
+  return best;
 }
 const CONFIG = { initialSpeedRate: 1, decelerationRate: 0.99, enemyHitDecelerationRate: 0.8, stopSpeed: 0.3, ballDiameter: 30, attack: 38076, attrRate: 2.9998 };
 const ATK = CONFIG.attack, ATTR = CONFIG.attrRate;
