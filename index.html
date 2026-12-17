@@ -13,9 +13,6 @@
 <div id="info">ボスHP: <span id="hp"></span></div>
 <canvas id="game" width="400" height="450"></canvas>
 <div>ボールを引っ張って撃つ</div>
-<div>反射モード: <select id="reflectMode"><option value="face">面</option><option value="radial">放射</option></select></div>
-<div>自分の判定: <input id="myHit" type="range" min="1" max="30" value="1"> <span id="myHitVal">1</span>px</div>
-<div>判定ピクセル: <input id="cell" type="range" min="1" max="15" value="3"> <span id="cellVal">3</span>px</div>
 <script>
 const cv = document.getElementById('game'), ctx = cv.getContext('2d');
 const W = 400, H = 450, R = 15;
@@ -40,16 +37,6 @@ function buildBossCells() {
   }
 }
 buildBossCells();
-document.getElementById('reflectMode').addEventListener('change',e=>REFLECT_MODE=e.target.value);
-document.getElementById('myHit').addEventListener('input', e => {
-  MYHIT = Number(e.target.value);
-  document.getElementById('myHitVal').textContent = MYHIT;
-});
-document.getElementById('cell').addEventListener('input', e => {
-  CELL = Number(e.target.value);
-  document.getElementById('cellVal').textContent = CELL;
-  buildBossCells();
-});
 function hitBoss(x, y, prevX, prevY) {
   // キャラ判定は綺麗な円。敵の四角形に最も近い点が当たった点
   let best=null, bestD=Infinity;
@@ -168,6 +155,8 @@ fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrEL
     if(map['ボスHP']!=null){ boss.hp = map['ボスHP']; boss.maxHp = map['ボスHP']; }
     if(map['初速']!=null) CONFIG.initialSpeed = map['初速'];
     if(map['スピード']!=null) CONFIG.speed = map['スピード'];
+    if(map['自分の判定']!=null) MYHIT = map['自分の判定'];
+    if(map['判定ピクセル']!=null){ CELL = map['判定ピクセル']; buildBossCells(); }
     if(map['ヒットバック量']!=null) CONFIG.hitbackAmount = map['ヒットバック量'];
     if(map['ヒットバック最低速度']!=null) CONFIG.hitbackMinSpeed = map['ヒットバック最低速度'];
     buildBossCells();
