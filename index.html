@@ -77,7 +77,7 @@ function step(){
       if(hitCooldown>0)hitCooldown--;
       const contact=hitBoss(ball.x,ball.y);
       if(contact && hitCooldown===0){
-        const dmg=Math.round(ATK*ATTR);
+        const dmg=Math.round(CONFIG.attack*CONFIG.attrRate);
         boss.hp=Math.max(0,boss.hp-dmg); hitCooldown=20;
         let dx=ball.x-contact.x, dy=ball.y-contact.y;
         const d=Math.hypot(dx,dy)||1; dx/=d; dy/=d;
@@ -101,6 +101,24 @@ function step(){
   requestAnimationFrame(step);
 }
 step();
+// スプレッドシート「キャラ設定」から値を読む（リンク共有が必要）
+fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrELoifC0JwSbs/gviz/tq?tqx=out:json&sheet=' + encodeURIComponent('キャラ設定'))
+  .then(r => r.text()).then(t => {
+    const json = JSON.parse(t.substring(t.indexOf('{'), t.lastIndexOf('}')+1));
+    const map = {};
+    json.table.rows.forEach(row => { if(row.c[0] && row.c[1]) map[row.c[0].v] = row.c[1].v; });
+    if(map['初速倍率']!=null) CONFIG.initialSpeedRate = map['初速倍率'];
+    if(map['減速率']!=null) CONFIG.decelerationRate = map['減速率'];
+    if(map['停止速度']!=null) CONFIG.stopSpeed = map['停止速度'];
+    if(map['攻撃力']!=null) CONFIG.attack = map['攻撃力'];
+    if(map['属性効果倍率']!=null) CONFIG.attrRate = map['属性効果倍率'];
+    if(map['敵接触時の減速率']!=null) CONFIG.enemyHitDecelerationRate = map['敵接触時の減速率'];
+    if(map['ボスサイズ（直径）']!=null) boss.r = map['ボスサイズ（直径）']/2;
+    if(map['ボスX座標']!=null) boss.x = map['ボスX座標'];
+    if(map['ボスY座標']!=null) boss.y = map['ボスY座標'];
+    if(map['ボスHP']!=null){ boss.hp = map['ボスHP']; boss.maxHp = map['ボスHP']; }
+    buildBossCells();
+  }).catch(()=>{});
 </script>
 </body>
 </html>
