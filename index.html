@@ -76,7 +76,7 @@ cv.addEventListener('pointerdown', e => { const p=pos(e); if(!ball.moving && Mat
 cv.addEventListener('pointermove', e => { if(drag) drag=pos(e); });
 cv.addEventListener('pointerup', () => {
   if(!drag) return;
-  const _d=Math.hypot(ball.x-drag.x,ball.y-drag.y)||1; ball.vx=(ball.x-drag.x)/_d*12*CONFIG.initialSpeedRate; ball.vy=(ball.y-drag.y)/_d*12*CONFIG.initialSpeedRate;
+  const _d=Math.hypot(ball.x-drag.x,ball.y-drag.y)||1; ball.vx=(ball.x-drag.x)/_d*(CONFIG.initialSpeed||12)*CONFIG.initialSpeedRate; ball.vy=(ball.y-drag.y)/_d*(CONFIG.initialSpeed||12)*CONFIG.initialSpeedRate;
   ball.moving=true; drag=null;
 });
 function step(){
@@ -98,7 +98,7 @@ function step(){
         const dmg=Math.round(CONFIG.attack*CONFIG.attrRate);
         contact.enemy.hp=Math.max(0,contact.enemy.hp-dmg); hitCooldown=2;
         // 反射キャラ: 当たった点から中心方向へ敵が揺れる
-        if(Math.hypot(ball.vx,ball.vy)>3){ contact.enemy.x+=-contact.normal.x*6; contact.enemy.y+=-contact.normal.y*6; buildBossCells(); bossShake={x:contact.normal.x*6, y:contact.normal.y*6, t:10, enemy:contact.enemy}; }
+        if(Math.hypot(ball.vx,ball.vy)>(CONFIG.hitbackMinSpeed??3)){ const hb=CONFIG.hitbackAmount??6; contact.enemy.x+=-contact.normal.x*hb; contact.enemy.y+=-contact.normal.y*hb; buildBossCells(); bossShake={x:contact.normal.x*hb, y:contact.normal.y*hb, t:10, enemy:contact.enemy}; }
 
         let dx=contact.normal.x, dy=contact.normal.y;
         const d=Math.hypot(dx,dy)||1; dx/=d; dy/=d;
@@ -142,7 +142,7 @@ function step(){
 }
 step();
 // スプレッドシート「キャラ設定」から値を読む（リンク共有が必要）
-fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrELoifC0JwSbs/gviz/tq?tqx=out:json&sheet=' + encodeURIComponent('オリジナルクエスト'))
+fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrELoifC0JwSbs/gviz/tq?tqx=out:json&sheet=' + encodeURIComponent('キャラ設定'))
   .then(r => r.text()).then(t => {
     const json = JSON.parse(t.substring(t.indexOf('{'), t.lastIndexOf('}')+1));
     const map = {};
@@ -157,6 +157,9 @@ fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrEL
     if(map['ボスX座標']!=null) boss.x = map['ボスX座標'];
     if(map['ボスY座標']!=null) boss.y = map['ボスY座標'];
     if(map['ボスHP']!=null){ boss.hp = map['ボスHP']; boss.maxHp = map['ボスHP']; }
+    if(map['初速']!=null) CONFIG.initialSpeed = map['初速'];
+    if(map['ヒットバック量']!=null) CONFIG.hitbackAmount = map['ヒットバック量'];
+    if(map['ヒットバック最低速度']!=null) CONFIG.hitbackMinSpeed = map['ヒットバック最低速度'];
     buildBossCells();
   }).catch(()=>{});
 fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrELoifC0JwSbs/gviz/tq?tqx=out:json&sheet=' + encodeURIComponent('オリジナルクエスト'))
