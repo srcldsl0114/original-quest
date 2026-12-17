@@ -136,9 +136,9 @@ function step(){
   }
     ctx.clearRect(0,0,W,H);
   // 見た目は円で描く（判定セルは判定専用。1pxセル1万個を毎フレーム描かない）
-  for (const e of enemies) { if (e.hp<=0) continue; ctx.fillStyle=e.color; ctx.beginPath(); ctx.arc(e.x,e.y,e.r,0,Math.PI*2); ctx.fill();
-    ctx.fillStyle='#333'; ctx.fillRect(e.x-e.r,e.y+e.r+4,e.r*2,5);
-    ctx.fillStyle='#66bb6a'; ctx.fillRect(e.x-e.r,e.y+e.r+4,e.r*2*e.hp/e.maxHp,5);
+  for (const [ei,e] of enemies.entries()) { if (e.hp<=0) continue; ctx.fillStyle=e.color; ctx.beginPath(); ctx.arc(e.x,e.y,e.r,0,Math.PI*2); ctx.fill();
+    if(ei>0){ ctx.fillStyle='#333'; ctx.fillRect(e.x-e.r,e.y+e.r+4,e.r*2,5);
+    ctx.fillStyle='#66bb6a'; ctx.fillRect(e.x-e.r,e.y+e.r+4,e.r*2*e.hp/e.maxHp,5); }
     ctx.fillStyle='red'; ctx.font='bold 20px sans-serif'; ctx.textAlign='center';
     ctx.fillText(String(e.countdown??e.attackTurn??2), e.x, e.y+7); }
   document.getElementById('bossbar').style.width=(enemies[0].hp/enemies[0].maxHp*100)+'%';
