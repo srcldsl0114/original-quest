@@ -122,7 +122,9 @@ function step(){
   }
     ctx.clearRect(0,0,W,H);
   // 見た目は円で描く（判定セルは判定専用。1pxセル1万個を毎フレーム描かない）
-  for (const e of enemies) { if (e.hp<=0) continue; ctx.fillStyle=e.color; ctx.beginPath(); ctx.arc(e.x,e.y,e.r,0,Math.PI*2); ctx.fill(); }
+  for (const e of enemies) { if (e.hp<=0) continue; ctx.fillStyle=e.color; ctx.beginPath(); ctx.arc(e.x,e.y,e.r,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#333'; ctx.fillRect(e.x-e.r,e.y+e.r+4,e.r*2,5);
+    ctx.fillStyle='#66bb6a'; ctx.fillRect(e.x-e.r,e.y+e.r+4,e.r*2*e.hp/e.maxHp,5); }
   ctx.fillStyle='#fff'; ctx.fillRect(20,20,360,12);
   ctx.fillStyle='#66bb6a'; ctx.fillRect(20,20,360*enemies[0].hp/enemies[0].maxHp,12);
   if(drag && Math.hypot(drag.x-ball.x,drag.y-ball.y)>=100){
