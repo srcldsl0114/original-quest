@@ -18,8 +18,8 @@ const cv = document.getElementById('game'), ctx = cv.getContext('2d');
 const W = 400, H = 450, R = 15;
 const boss = { x: 200, y: 110, r: 45, hp: 5000000, maxHp: 5000000 };
 // ボスの判定は円ではなく、四角形を集めて円に似せた形
-const CELL = 3, bossCells = [];
-for (let gy = -15; gy < 15; gy++) for (let gx = -15; gx < 15; gx++) {
+const CELL = 2, bossCells = [];
+for (let gy = -23; gy < 23; gy++) for (let gx = -23; gx < 23; gx++) {
   const cx = boss.x + gx*CELL + CELL/2, cy = boss.y + gy*CELL + CELL/2;
   if (Math.hypot(cx-boss.x, cy-boss.y) < boss.r) bossCells.push({ x: boss.x+gx*CELL, y: boss.y+gy*CELL, w: CELL, h: CELL });
 }
@@ -28,7 +28,7 @@ function hitBoss(x, y) {
 }
 // ダメージ計算シートの倍率（仮: 攻撃力38076、属性効果超絶、キラーなし）
 // キャラ設定シートの値（シートを変えたらここも合わせる）
-const CONFIG = { initialSpeedRate: 1, decelerationRate: 0.99, stopSpeed: 0.3, ballDiameter: 30, attack: 38076, attrRate: 2.9998 };
+const CONFIG = { initialSpeedRate: 1, decelerationRate: 0.99, enemyHitDecelerationRate: 0.8, stopSpeed: 0.3, ballDiameter: 30, attack: 38076, attrRate: 2.9998 };
 const ATK = CONFIG.attack, ATTR = CONFIG.attrRate;
 let ball = { x: W/2, y: H-60, vx: 0, vy: 0, moving: false };
 let drag = null, hitCooldown = 0;
@@ -50,7 +50,7 @@ function step(){
       const dmg=Math.round(ATK*ATTR);
       boss.hp=Math.max(0,boss.hp-dmg); hitCooldown=20;
       const dx=ball.x-boss.x, dy=ball.y-boss.y, d=Math.hypot(dx,dy)||1;
-      ball.vx=dx/d*Math.abs(ball.vx||3); ball.vy=dy/d*Math.abs(ball.vy||3);
+      ball.vx=dx/d*Math.abs(ball.vx||3)*CONFIG.enemyHitDecelerationRate; ball.vy=dy/d*Math.abs(ball.vy||3)*CONFIG.enemyHitDecelerationRate;
     }
     ball.vx*=CONFIG.decelerationRate; ball.vy*=CONFIG.decelerationRate;
     if(Math.hypot(ball.vx,ball.vy)<CONFIG.stopSpeed)ball.moving=false;
