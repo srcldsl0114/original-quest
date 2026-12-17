@@ -124,8 +124,12 @@ function step(){
     if(Math.hypot(ball.vx,ball.vy)<CONFIG.stopSpeed && ball.moving){
       ball.moving=false;
       // 敵ターン: 生きてる敵が攻撃してくる
-      const alive=enemies.filter(e=>e.hp>0).length;
-      myHp=Math.max(0,myHp-alive*5000); turn++;
+      for(const e of enemies){ if(e.hp<=0) continue;
+        e.countdown??=e.attackTurn??2;
+        if(e.countdown<=1){ myHp=Math.max(0,myHp-(e.attack||5000)); e.countdown=e.attackTurn??2; }
+        else e.countdown--;
+      }
+      turn++;
       document.getElementById('mybar').style.width=(myHp/myMaxHp*100)+'%'; document.getElementById('myhpnum').textContent=myHp.toLocaleString();
     }
   }
@@ -134,8 +138,8 @@ function step(){
   for (const e of enemies) { if (e.hp<=0) continue; ctx.fillStyle=e.color; ctx.beginPath(); ctx.arc(e.x,e.y,e.r,0,Math.PI*2); ctx.fill();
     ctx.fillStyle='#333'; ctx.fillRect(e.x-e.r,e.y+e.r+4,e.r*2,5);
     ctx.fillStyle='#66bb6a'; ctx.fillRect(e.x-e.r,e.y+e.r+4,e.r*2*e.hp/e.maxHp,5);
-    ctx.fillStyle='#fff'; ctx.font='16px sans-serif'; ctx.textAlign='center';
-    ctx.fillText(String(e.countdown??e.attackTurn??2), e.x, e.y-e.r-6); }
+    ctx.fillStyle='red'; ctx.font='bold 20px sans-serif'; ctx.textAlign='center';
+    ctx.fillText(String(e.countdown??e.attackTurn??2), e.x, e.y+7); }
   document.getElementById('bossbar').style.width=(enemies[0].hp/enemies[0].maxHp*100)+'%';
   if(drag && Math.hypot(drag.x-ball.x,drag.y-ball.y)>=100){
     // ガイド: 発射方向と1反射まで見える線
@@ -192,7 +196,7 @@ fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrEL
     const start=rows.findIndex(r=>r[0]==='名前');
     if(start>=0){
       const list=rows.slice(start+1).filter(r=>r[0]&&typeof r[1]==='number').map((r,i)=>({
-        name:r[0], r:r[1]/2, x:r[2], y:r[3], hp:r[4], maxHp:r[4], color:i===0?'#e53935':'#fb8c00'
+        name:r[0], r:r[1]/2, x:r[2], y:r[3], hp:r[4], maxHp:r[4], attack:r[8]||5000, attackType:r[9], attackTurn:r[10]||2, countdown:r[10]||2, color:i===0?'#e53935':'#fb8c00'
       }));
       if(list.length){ enemies.length=0; enemies.push(...list); buildBossCells(); }
     }
