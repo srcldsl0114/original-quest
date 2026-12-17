@@ -61,20 +61,25 @@ cv.addEventListener('pointerup', () => {
 });
 function step(){
   if(ball.moving){
-    ball.x+=ball.vx; ball.y+=ball.vy;
-    if(ball.x<R||ball.x>W-R){ball.vx*=-1;ball.x=Math.max(R,Math.min(W-R,ball.x));}
-    if(ball.y<R||ball.y>H-R){ball.vy*=-1;ball.y=Math.max(R,Math.min(H-R,ball.y));}
-    if(hitCooldown>0)hitCooldown--;
-    if(hitBoss(ball.x,ball.y) && hitCooldown===0){
-      const dmg=Math.round(ATK*ATTR);
-      boss.hp=Math.max(0,boss.hp-dmg); hitCooldown=20;
-      // 反射方向は接触点の法線で計算する（イレバン防止）
-      let dx=ball.x-boss.x, dy=ball.y-boss.y;
-      const d=Math.hypot(dx,dy)||1; dx/=d; dy/=d;
-      const dot=ball.vx*dx+ball.vy*dy;
-      if(dot<0){ ball.vx-=2*dot*dx; ball.vy-=2*dot*dy; }
-      ball.vx*=CONFIG.enemyHitDecelerationRate; ball.vy*=CONFIG.enemyHitDecelerationRate;
-      ball.x=boss.x+dx*(boss.r+R+1); ball.y=boss.y+dy*(boss.r+R+1);
+    // 1ピクセルずつ進めて、触れた瞬間の位置で反射する（入射角=反射角）
+    const speed=Math.hypot(ball.vx,ball.vy), steps=Math.max(1,Math.ceil(speed));
+    for(let i=0;i<steps;i++){
+      ball.x+=ball.vx/steps; ball.y+=ball.vy/steps;
+      if(ball.x<R){ball.x=R;ball.vx=Math.abs(ball.vx);}
+      if(ball.x>W-R){ball.x=W-R;ball.vx=-Math.abs(ball.vx);}
+      if(ball.y<R){ball.y=R;ball.vy=Math.abs(ball.vy);}
+      if(ball.y>H-R){ball.y=H-R;ball.vy=-Math.abs(ball.vy);}
+      if(hitCooldown>0)hitCooldown--;
+      if(hitBoss(ball.x,ball.y) && hitCooldown===0){
+        const dmg=Math.round(ATK*ATTR);
+        boss.hp=Math.max(0,boss.hp-dmg); hitCooldown=20;
+        let dx=ball.x-boss.x, dy=ball.y-boss.y;
+        const d=Math.hypot(dx,dy)||1; dx/=d; dy/=d;
+        const dot=ball.vx*dx+ball.vy*dy;
+        if(dot<0){ ball.vx-=2*dot*dx; ball.vy-=2*dot*dy; }
+        ball.vx*=CONFIG.enemyHitDecelerationRate; ball.vy*=CONFIG.enemyHitDecelerationRate;
+        break;
+      }
     }
     ball.vx*=CONFIG.decelerationRate; ball.vy*=CONFIG.decelerationRate;
     if(Math.hypot(ball.vx,ball.vy)<CONFIG.stopSpeed)ball.moving=false;
