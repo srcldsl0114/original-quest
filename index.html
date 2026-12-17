@@ -43,18 +43,15 @@ document.getElementById('cell').addEventListener('input', e => {
   buildBossCells();
 });
 function hitBoss(x, y) {
-  // キャラ判定は綺麗な円。敵の四角形に最も近い点が当たった点
-  let best=null, bestD=Infinity;
+  // 動かすキャラの判定は中心の点だけ
   for (const c of bossCells) {
-    const px=Math.max(c.x,Math.min(x,c.x+c.w)), py=Math.max(c.y,Math.min(y,c.y+c.h));
-    const d=Math.hypot(x-px,y-py);
-    if(d<bestD){bestD=d;best={x:px,y:py};}
+    if (x>=c.x && x<c.x+c.w && y>=c.y && y<c.y+c.h) {
+      const dx=x-(c.x+c.w/2), dy=y-(c.y+c.h/2);
+      const normal = Math.abs(dx)>Math.abs(dy) ? {x:Math.sign(dx)||1,y:0} : {x:0,y:Math.sign(dy)||1};
+      return { x, y, normal };
+    }
   }
-  if(bestD>=R) return null;
-  // 当たった四角の面の向きを法線にする（斜め部分でもそのまま跳ね返る）
-  const dx=x-best.x, dy=y-best.y;
-  best.normal = Math.abs(dx)>Math.abs(dy) ? {x:Math.sign(dx)||1,y:0} : {x:0,y:Math.sign(dy)||1};
-  return best;
+  return null;
 }
 const CONFIG = { initialSpeedRate: 1, decelerationRate: 0.99, enemyHitDecelerationRate: 0.8, stopSpeed: 0.3, ballDiameter: 30, attack: 38076, attrRate: 2.9998 };
 const ATK = CONFIG.attack, ATTR = CONFIG.attrRate;
