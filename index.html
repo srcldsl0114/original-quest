@@ -151,7 +151,7 @@ function step(){
     // ガイド: 発射方向と1反射まで見える線
     let gx=ball.x, gy=ball.y, vx=(ball.x-drag.x)/7, vy=(ball.y-drag.y)/7;
     const sp=Math.hypot(vx,vy)||1; vx=vx/sp; vy=vy/sp;
-    ctx.strokeStyle='#fff'; ctx.setLineDash([4,4]); ctx.beginPath(); ctx.moveTo(gx,gy);
+    ctx.strokeStyle='#fff'; ctx.lineWidth=2; ctx.setLineDash([4,4]); ctx.beginPath(); ctx.moveTo(gx,gy);
     let reflected=false;
     for(let i=0;i<1800;i++){
       gx+=vx; gy+=vy;
