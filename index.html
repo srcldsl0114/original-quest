@@ -70,6 +70,7 @@ function hitBoss(x, y, prevX, prevY) {
 const CONFIG = { initialSpeedRate: 1, decelerationRate: 0.99, enemyHitDecelerationRate: 0.8, stopSpeed: 0.3, ballDiameter: 30, attack: 38076, attrRate: 2.9998 };
 const ATK = CONFIG.attack, ATTR = CONFIG.attrRate;
 let ball = { x: W/2, y: H-60, vx: 0, vy: 0, moving: false };
+let myHp = 100000, myMaxHp = 100000, turn = 1;
 let drag = null, hitCooldown = 0, hitback = 0, bossShake = {x:0,y:0,t:0}, recentHits = [];
 function pos(e){ const r=cv.getBoundingClientRect(); return { x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height }; }
 cv.addEventListener('pointerdown', e => { const p=pos(e); if(!ball.moving) drag={x:ball.x,y:ball.y,startX:p.x,startY:p.y}; });
@@ -120,7 +121,13 @@ function step(){
       }
     }
     ball.vx*=CONFIG.decelerationRate; ball.vy*=CONFIG.decelerationRate;
-    if(Math.hypot(ball.vx,ball.vy)<CONFIG.stopSpeed)ball.moving=false;
+    if(Math.hypot(ball.vx,ball.vy)<CONFIG.stopSpeed && ball.moving){
+      ball.moving=false;
+      // 敵ターン: 生きてる敵が攻撃してくる
+      const alive=enemies.filter(e=>e.hp>0).length;
+      myHp=Math.max(0,myHp-alive*5000); turn++;
+      document.getElementById('mybar').style.width=(myHp/myMaxHp*100)+'%';
+    }
   }
     ctx.clearRect(0,0,W,H);
   // 見た目は円で描く（判定セルは判定専用。1pxセル1万個を毎フレーム描かない）
