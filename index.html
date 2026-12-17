@@ -42,7 +42,7 @@ document.getElementById('cell').addEventListener('input', e => {
   document.getElementById('cellVal').textContent = CELL;
   buildBossCells();
 });
-function hitBoss(x, y) {
+function hitBoss(x, y, prevX, prevY) {
   // キャラ判定は綺麗な円。敵の四角形に最も近い点が当たった点
   let best=null, bestD=Infinity;
   for (const c of bossCells) {
@@ -51,8 +51,10 @@ function hitBoss(x, y) {
     if(d<bestD){bestD=d;best={x:px,y:py};}
   }
   if(bestD>=3) return null; // キャラ判定は中心3px
-  const dx=best.x-boss.x, dy=best.y-boss.y, d=Math.hypot(dx,dy)||1;
-  best.normal={x:dx/d,y:dy/d};
+  // 入ってきた方向の面を法線にする（上から当たれば上へ跳ねる）
+  if(prevX!=null && Math.abs(y-prevY)>=Math.abs(x-prevX)) best.normal={x:0,y:y>prevY?-1:1};
+  else if(prevX!=null) best.normal={x:x>prevX?-1:1,y:0};
+  else { const dx=best.x-boss.x, dy=best.y-boss.y, d=Math.hypot(dx,dy)||1; best.normal={x:dx/d,y:dy/d}; }
   return best;
 }
 const CONFIG = { initialSpeedRate: 1, decelerationRate: 0.99, enemyHitDecelerationRate: 0.8, stopSpeed: 0.3, ballDiameter: 30, attack: 38076, attrRate: 2.9998 };
@@ -81,7 +83,7 @@ function step(){
       if(ball.y<R){ball.y=R;ball.vy=Math.abs(ball.vy);}
       if(ball.y>H-R){ball.y=H-R;ball.vy=-Math.abs(ball.vy);}
       if(hitCooldown>0)hitCooldown--;
-      const contact=hitBoss(ball.x,ball.y);
+      const contact=hitBoss(ball.x,ball.y,prevX,prevY);
       if(contact && hitCooldown===0){
         const dmg=Math.round(CONFIG.attack*CONFIG.attrRate);
         boss.hp=Math.max(0,boss.hp-dmg); hitCooldown=20;
@@ -116,7 +118,7 @@ function step(){
       gx+=vx; gy+=vy;
       if(gx<R||gx>W-R){ if(reflected)break; vx*=-1; gx=Math.max(R,Math.min(W-R,gx)); reflected=true; ctx.lineTo(gx,gy); }
       if(gy<R||gy>H-R){ if(reflected)break; vy*=-1; gy=Math.max(R,Math.min(H-R,gy)); reflected=true; ctx.lineTo(gx,gy); }
-      const contact=hitBoss(gx,gy);
+      const contact=hitBoss(gx,gy,gx-vx,gy-vy);
       if(contact){
         if(reflected)break;
         const dot=vx*contact.normal.x+vy*contact.normal.y;
