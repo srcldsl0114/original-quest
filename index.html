@@ -46,8 +46,8 @@ function hitBoss(x, y) {
   // 動かすキャラの判定は中心の点だけ
   for (const c of bossCells) {
     if (x>=c.x && x<c.x+c.w && y>=c.y && y<c.y+c.h) {
-      const dx=x-(c.x+c.w/2), dy=y-(c.y+c.h/2);
-      const normal = Math.abs(dx)>Math.abs(dy) ? {x:Math.sign(dx)||1,y:0} : {x:0,y:Math.sign(dy)||1};
+      const dx=x-boss.x, dy=y-boss.y, d=Math.hypot(dx,dy)||1;
+      const normal = {x:dx/d, y:dy/d};
       return { x, y, normal };
     }
   }
