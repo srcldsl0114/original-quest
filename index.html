@@ -26,23 +26,35 @@ let CELL = 3, MYHIT = 3, REFLECT_MODE = 'face', bossCells = []; // 全敵の判�
 function buildBossCells() {
   bossCells = [];
   for (const e of enemies) {
+    e.cells = [];
     if (e.hp<=0) continue;
     const n = Math.ceil(e.r / CELL);
     for (let gy = -n; gy < n; gy++) for (let gx = -n; gx < n; gx++) {
       const cx = e.x + gx*CELL + CELL/2, cy = e.y + gy*CELL + CELL/2;
-      if (Math.hypot(cx-e.x, cy-e.y) < e.r) bossCells.push({ x: e.x+gx*CELL, y: e.y+gy*CELL, w: CELL, h: CELL, enemy:e });
+      if (Math.hypot(cx-e.x, cy-e.y) < e.r) { const c = { x: e.x+gx*CELL, y: e.y+gy*CELL, w: CELL, h: CELL, enemy:e }; bossCells.push(c); e.cells.push(c); }
     }
   }
+}
+// ヒットバックで敵が動くときは判定セルを作り直さず、同じ分だけずらす
+function moveEnemy(e, nx, ny) {
+  const dx = nx - e.x, dy = ny - e.y;
+  e.x = nx; e.y = ny;
+  if (e.cells) for (const c of e.cells) { c.x += dx; c.y += dy; }
 }
 buildBossCells();
 function hitBoss(x, y, prevX, prevY) {
   // キャラ判定は綺麗な円。敵の四角形に最も近い点が当たった点
   let best=null, bestD=Infinity;
-  for (const c of bossCells) {
-    if(Math.abs(c.x-x)>60||Math.abs(c.y-y)>60) continue;
-    const px=Math.max(c.x,Math.min(x,c.x+c.w)), py=Math.max(c.y,Math.min(y,c.y+c.h));
-    const d=Math.hypot(x-px,y-py);
-    if(d<bestD){bestD=d;best={x:px,y:py,enemy:c.enemy};}
+  const LIM = MYHIT + CELL + 1; // これより遠いセルは判定に入り得ない
+  for (const e of enemies) {
+    if (!e.cells || e.hp<=0) continue;
+    if (Math.hypot(x-e.x, y-e.y) > e.r + MYHIT + 1) continue; // 敵ごと丸ごとスキップ
+    for (const c of e.cells) {
+      if(Math.abs(c.x-x)>LIM||Math.abs(c.y-y)>LIM) continue;
+      const px=Math.max(c.x,Math.min(x,c.x+c.w)), py=Math.max(c.y,Math.min(y,c.y+c.h));
+      const d=Math.hypot(x-px,y-py);
+      if(d<bestD){bestD=d;best={x:px,y:py,enemy:c.enemy};}
+    }
   }
   if(bestD>=MYHIT) return null;
   // 入ってきた方向の面を法線にする（上から当たれば上へ跳ねる）
@@ -71,7 +83,7 @@ cv.addEventListener('pointerup', () => {
   ball.moving=true; drag=null;
 });
 function step(){
-  if(bossShake.t>0){ bossShake.t--; const e=bossShake.enemy; e.x+=(e.homeX-e.x)*0.3; e.y+=(e.homeY-e.y)*0.3; if(bossShake.t===0){e.x=e.homeX;e.y=e.homeY;} buildBossCells(); }
+  if(bossShake.t>0){ bossShake.t--; const e=bossShake.enemy; let nx=e.x+(e.homeX-e.x)*0.3, ny=e.y+(e.homeY-e.y)*0.3; if(bossShake.t===0){nx=e.homeX;ny=e.homeY;} moveEnemy(e,nx,ny); }
   // ヒットバック: 敵の当たり判定がわずかに揺れ動く
   if(ball.moving){
     // 1ピクセルずつ進めて、触れた瞬間の位置で反射する（入射角=反射角）
@@ -92,7 +104,7 @@ function step(){
         if(Math.hypot(ball.vx,ball.vy)>(CONFIG.hitbackMinSpeed??3)){ const hb=CONFIG.hitbackAmount??6;
         contact.enemy.homeX??=contact.enemy.x; contact.enemy.homeY??=contact.enemy.y;
         const nx=contact.enemy.x-contact.normal.x*hb, ny=contact.enemy.y-contact.normal.y*hb;
-        if(Math.hypot(nx-contact.enemy.homeX,ny-contact.enemy.homeY)<=hb){ contact.enemy.x=nx; contact.enemy.y=ny; } buildBossCells(); bossShake={x:contact.normal.x*hb, y:contact.normal.y*hb, t:10, enemy:contact.enemy}; }
+        if(Math.hypot(nx-contact.enemy.homeX,ny-contact.enemy.homeY)<=hb){ moveEnemy(contact.enemy,nx,ny); } bossShake={x:contact.normal.x*hb, y:contact.normal.y*hb, t:10, enemy:contact.enemy}; }
 
         let dx=contact.normal.x, dy=contact.normal.y;
         const d=Math.hypot(dx,dy)||1; dx/=d; dy/=d;
@@ -108,7 +120,8 @@ function step(){
     if(Math.hypot(ball.vx,ball.vy)<CONFIG.stopSpeed)ball.moving=false;
   }
     ctx.clearRect(0,0,W,H);
-  bossCells.forEach(c=>{ ctx.fillStyle=c.enemy.color; ctx.fillRect(c.x,c.y,c.w,c.h); });
+  // 見た目は円で描く（判定セルは判定専用。1pxセル1万個を毎フレーム描かない）
+  for (const e of enemies) { if (e.hp<=0) continue; ctx.fillStyle=e.color; ctx.beginPath(); ctx.arc(e.x,e.y,e.r,0,Math.PI*2); ctx.fill(); }
   ctx.fillStyle='#fff'; ctx.fillRect(20,20,360,12);
   ctx.fillStyle='#66bb6a'; ctx.fillRect(20,20,360*enemies[0].hp/enemies[0].maxHp,12);
   if(drag){
