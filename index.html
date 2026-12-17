@@ -43,12 +43,15 @@ document.getElementById('cell').addEventListener('input', e => {
   buildBossCells();
 });
 function hitBoss(x, y) {
-  // 動かすキャラの判定は中心の点だけ
-  for (const c of bossCells) {
-    if (x>=c.x && x<c.x+c.w && y>=c.y && y<c.y+c.h) {
-      const dx=x-boss.x, dy=y-boss.y, d=Math.hypot(dx,dy)||1;
-      const normal = {x:dx/d, y:dy/d};
-      return { x, y, normal };
+  // キャラ判定は中心から上下左右に3pxでっぱった十字形
+  const points = [[0,0],[3,0],[-3,0],[0,3],[0,-3]];
+  for (const [ox,oy] of points) {
+    const px=x+ox, py=y+oy;
+    for (const c of bossCells) {
+      if (px>=c.x && px<c.x+c.w && py>=c.y && py<c.y+c.h) {
+        const dx=px-boss.x, dy=py-boss.y, d=Math.hypot(dx,dy)||1;
+        return { x:px, y:py, normal:{x:dx/d,y:dy/d} };
+      }
     }
   }
   return null;
