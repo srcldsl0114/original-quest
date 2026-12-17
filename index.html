@@ -69,7 +69,7 @@ function hitBoss(x, y, prevX, prevY) {
 }
 const CONFIG = { initialSpeedRate: 1, decelerationRate: 0.99, enemyHitDecelerationRate: 0.8, stopSpeed: 0.3, ballDiameter: 30, attack: 38076, attrRate: 2.9998 };
 const ATK = CONFIG.attack, ATTR = CONFIG.attrRate;
-let allies = [0,1,2,3].map(i=>({x:80+i*80,y:H-60,vx:0,vy:0,moving:false,color:['#ffd54f','#64b5f6','#81c784','#ba68c8'][i]}));
+let allies = [0,1,2,3].map(i=>({x:80+i*80,y:H-60,vx:0,vy:0,moving:false,color:['#ffd54f','#64b5f6','#81c784','#ba68c8'][i],penetrate:i===2}));
 let allyIndex = 0;
 let ball = allies[0];
 let effects = [];
@@ -110,9 +110,11 @@ function step(){
         // 反射キャラ: 当たった点から中心方向へ敵が揺れる
         if(Math.hypot(ball.vx,ball.vy)>(CONFIG.hitbackMinSpeed??3)){ const hb=CONFIG.hitbackAmount??6;
         contact.enemy.homeX??=contact.enemy.x; contact.enemy.homeY??=contact.enemy.y;
-        const nx=contact.enemy.x-contact.normal.x*hb, ny=contact.enemy.y-contact.normal.y*hb;
+        const hdir=ball.penetrate?{x:ball.vx/(Math.hypot(ball.vx,ball.vy)||1),y:ball.vy/(Math.hypot(ball.vx,ball.vy)||1)}:{x:-contact.normal.x,y:-contact.normal.y};
+        const nx=contact.enemy.x+hdir.x*hb, ny=contact.enemy.y+hdir.y*hb;
         if(Math.hypot(nx-contact.enemy.homeX,ny-contact.enemy.homeY)<=hb){ moveEnemy(contact.enemy,nx,ny); } bossShake={x:contact.normal.x*hb, y:contact.normal.y*hb, t:10, enemy:contact.enemy}; }
 
+        if(ball.penetrate){ hitCooldown=30; ball.vx*=CONFIG.enemyHitDecelerationRate; ball.vy*=CONFIG.enemyHitDecelerationRate; break; }
         let dx=contact.normal.x, dy=contact.normal.y;
         const d=Math.hypot(dx,dy)||1; dx/=d; dy/=d;
         const dot=ball.vx*dx+ball.vy*dy;
