@@ -108,7 +108,7 @@ function step(){
       if(contact && hitCooldown===0 && !contact.enemy.inside){
         const crit=Math.random()<(CONFIG.critRate??0.05); const dmg=Math.round((ball.attack||CONFIG.attack)*CONFIG.attrRate*(crit?(CONFIG.critMultiplier??7.5):1));
         contact.enemy.hp=Math.max(0,contact.enemy.hp-dmg); contact.enemy.turnDmg=(contact.enemy.turnDmg||0)+dmg; effects=effects.filter(ef=>!(ef.type==='damage'&&ef.enemy===contact.enemy)); effects.push({x:contact.enemy.x,y:contact.enemy.y-contact.enemy.r-10,t:9999,dmg:contact.enemy.turnDmg,type:'damage',enemy:contact.enemy,crit:crit}); hitCooldown=2;
-        hitstop=crit?(CONFIG.critHitstop??6):(CONFIG.enemyHitHitstop??2); // 敵ヒット時も短く硬直（クリティカルは長め）
+        hitstop=(CONFIG.enemyHitHitstop??2)+(crit?(CONFIG.critHitstop??6):0); // 硬直は足し算: 敵ヒット分＋クリティカル分
         if(crit){ effects.push({x:contact.enemy.x,y:contact.enemy.y,t:30,type:'critburst',r:contact.enemy.r}); }
         // 反射キャラ: 当たった点から中心方向へ敵が揺れる
         if(Math.hypot(ball.vx,ball.vy)>(CONFIG.hitbackMinSpeed??3)){ const hb=CONFIG.hitbackAmount??6;
