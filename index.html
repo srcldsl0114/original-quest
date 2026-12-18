@@ -278,6 +278,7 @@ fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrEL
     if(map['ハート中サイズ']!=null) HEART_SIZES[1].r = map['ハート中サイズ'];
     if(map['ハート大サイズ']!=null) HEART_SIZES[2].r = map['ハート大サイズ'];
     if(heart){ const s=HEART_SIZES.find(s=>s.label===heart.size); if(s) heart.r=s.r; }
+    if(!heart) heartTurnStart(); // シート読み込み後に出現率で判定し直す（読み込み前は既定値で判定してしまうため）
     let hpSum=0; json.table.rows.slice(0,4).forEach((row,i)=>{ if(row.c[8]) allies[i].penetrate = row.c[8].v==='貫通'; if(row.c[4]) allies[i].speed=row.c[4].v; if(row.c[5]) allies[i].attack=row.c[5].v; if(row.c[7]){ allies[i].attr=row.c[7].v; allies[i].color={'火':'#ef5350','水':'#42a5f5','木':'#66bb6a','光':'#ffee58','闇':'#ab47bc'}[row.c[7].v]||allies[i].color; } if(row.c[6]){ allies[i].maxHp=row.c[6].v; allies[i].hp=row.c[6].v; hpSum+=row.c[6].v; } });
     if(hpSum){ myHp=hpSum; myMaxHp=hpSum; document.getElementById('myhpnum').textContent=myHp.toLocaleString(); }
     buildBossCells();
