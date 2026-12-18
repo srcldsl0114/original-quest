@@ -185,6 +185,14 @@ function step(){
     ctx.fillStyle='red'; ctx.font='bold 20px sans-serif'; ctx.textAlign='center';
     ctx.fillText(String(e.countdown??e.attackTurn??2), e.x, e.y+7); }
   document.getElementById('bossbar').style.width=(enemies[0].hp/enemies[0].maxHp*100)+'%';
+  if(drag && Math.hypot(drag.x-ball.x,drag.y-ball.y)>=10){
+    // 見かけ上の矢印: 引っ張りと逆方向（発射方向）を示す。長さは引っ張り量に比例
+    const ddx=ball.x-drag.x, ddy=ball.y-drag.y, dl=Math.hypot(ddx,ddy)||1, ux=ddx/dl, uy=ddy/dl;
+    const alen=Math.min(70,20+dl*0.25), ax=ball.x+ux*(R+alen), ay=ball.y+uy*(R+alen);
+    ctx.strokeStyle='#ffeb3b'; ctx.fillStyle='#ffeb3b'; ctx.lineWidth=4; ctx.beginPath();
+    ctx.moveTo(ball.x+ux*R,ball.y+uy*R); ctx.lineTo(ax,ay); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(ax+ux*12,ay+uy*12);
+    ctx.lineTo(ax-uy*7,ay+ux*7); ctx.lineTo(ax+uy*7,ay-ux*7); ctx.closePath(); ctx.fill(); }
   if(drag && Math.hypot(drag.x-ball.x,drag.y-ball.y)>=100){
     // ガイド: 発射方向と1反射まで見える線
     let gx=ball.x, gy=ball.y, vx=(ball.x-drag.x)/7, vy=(ball.y-drag.y)/7;
