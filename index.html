@@ -22,7 +22,7 @@ const enemies = [
   { name:'ザコ1', x:80, y:200, r:25, hp:500000, maxHp:500000, color:'#fb8c00' },
   { name:'ザコ2', x:320, y:200, r:25, hp:500000, maxHp:500000, color:'#fb8c00' },
 ];
-const boss = enemies[0];
+let boss = enemies[0];
 // ボスの判定は円ではなく、四角形を集めて円に似せた形
 let CELL = 3, MYHIT = 3, REFLECT_MODE = 'face', bossCells = []; // 全敵の判定セル（enemy参照付き）
 function buildBossCells() {
@@ -74,25 +74,26 @@ let allyIndex = 0;
 let ball = allies[0];
 let effects = [];
 let myHp = 400000, myMaxHp = 400000, turn = 1;
-let drag = null, hitCooldown = 0, hitback = 0, bossShake = {x:0,y:0,t:0}, recentHits = [];
+let drag = null, hitCooldown = 0, hitback = 0, bossShake = {x:0,y:0,t:0}, recentHits = [], hitstop = 0;
 function pos(e){ const r=cv.getBoundingClientRect(); return { x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height }; }
 cv.addEventListener('pointerdown', e => { const p=pos(e); if(!ball.moving && effects.length===0) drag={x:ball.x,y:ball.y,startX:p.x,startY:p.y}; });
 cv.addEventListener('pointermove', e => { if(drag){ const p=pos(e); drag.x=ball.x+(p.x-drag.startX); drag.y=ball.y+(p.y-drag.startY); } });
 cv.addEventListener('pointerup', () => {
   if(!drag) return;
-  if(Math.hypot(drag.x-ball.x,drag.y-ball.y)<100){ drag=null; return; } // 100px未満は引っ張り取り消し
+  if(Math.hypot(drag.x-ball.x,drag.y-ball.y)<(CONFIG.dragCancelDistance??100)){ drag=null; return; } // シート「引っ張り取り消し距離」未満は取り消し
   const _d=Math.hypot(ball.x-drag.x,ball.y-drag.y)||1;
   // スピード→進む距離: 100→4000, 200→7500, 300→11000, 400→14000ドット
   const spd=ball.speed||CONFIG.speed||200;
-  const dist=-0.0125*spd*spd+39.75*spd+125; // グラフの計算式
-  const v0=-0.00015*spd*spd+0.201*spd+18.5; /* 減速率は全員固定 */
+  const dist=-0.0125*spd*spd+39.75*spd+(CONFIG.moveDistance??125); // グラフの計算式（切片はシート「移動距離」）
+  const v0=-0.00015*spd*spd+0.201*spd+(CONFIG.initialSpeed??18.5); /* 切片はシート「初速」。減速率の扱いは要決定（下記fetch内コメント） */
   ball.vx=(ball.x-drag.x)/_d*v0; ball.vy=(ball.y-drag.y)/_d*v0;
   ball.moving=true; drag=null;
 });
 function step(){
   if(bossShake.t>0){ bossShake.t--; const e=bossShake.enemy; let nx=e.x+(e.homeX-e.x)*0.3, ny=e.y+(e.homeY-e.y)*0.3; if(bossShake.t===0){nx=e.homeX;ny=e.homeY;} moveEnemy(e,nx,ny); }
   // ヒットバック: 敵の当たり判定がわずかに揺れ動く
-  if(ball.moving){
+  if(hitstop>0){ hitstop--; } // クリティカル硬直: 物理だけ止めて描画は続ける
+  else if(ball.moving){
     // 1ピクセルずつ進めて、触れた瞬間の位置で反射する（入射角=反射角）
     const speed=Math.hypot(ball.vx,ball.vy), steps=Math.max(1,Math.ceil(speed));
     for(let i=0;i<steps;i++){
@@ -106,7 +107,8 @@ function step(){
       const contact=hitBoss(ball.x,ball.y,prevX,prevY);
       if(contact && hitCooldown===0 && !contact.enemy.inside){
         const crit=Math.random()<(CONFIG.critRate??0.05); const dmg=Math.round((ball.attack||CONFIG.attack)*CONFIG.attrRate*(crit?7.5:1));
-        contact.enemy.hp=Math.max(0,contact.enemy.hp-dmg); contact.enemy.turnDmg=(contact.enemy.turnDmg||0)+dmg; effects=effects.filter(ef=>!(ef.type==='damage'&&ef.enemy===contact.enemy)); effects.push({x:contact.enemy.x,y:contact.enemy.y-contact.enemy.r-10,t:9999,dmg:contact.enemy.turnDmg,type:'damage',enemy:contact.enemy}); hitCooldown=2;
+        contact.enemy.hp=Math.max(0,contact.enemy.hp-dmg); contact.enemy.turnDmg=(contact.enemy.turnDmg||0)+dmg; effects=effects.filter(ef=>!(ef.type==='damage'&&ef.enemy===contact.enemy)); effects.push({x:contact.enemy.x,y:contact.enemy.y-contact.enemy.r-10,t:9999,dmg:contact.enemy.turnDmg,type:'damage',enemy:contact.enemy,crit:crit}); hitCooldown=2;
+        if(crit){ hitstop=CONFIG.critHitstop??6; effects.push({x:contact.enemy.x,y:contact.enemy.y,t:30,type:'critburst',r:contact.enemy.r}); }
         // 反射キャラ: 当たった点から中心方向へ敵が揺れる
         if(Math.hypot(ball.vx,ball.vy)>(CONFIG.hitbackMinSpeed??3)){ const hb=CONFIG.hitbackAmount??6;
         contact.enemy.homeX??=contact.enemy.x; contact.enemy.homeY??=contact.enemy.y;
@@ -178,7 +180,8 @@ function step(){
   }
   for(const a of allies){ ctx.fillStyle=a.color; ctx.beginPath(); ctx.arc(a.x,a.y,R,0,Math.PI*2); ctx.fill(); }
   for(const ef of effects){ if(ef.delay>0){ef.delay--; continue;}
-    if(ef.type==='damage'){ ctx.fillStyle='#fff'; ctx.font='bold 16px sans-serif'; ctx.textAlign='center'; ctx.fillText(ef.dmg.toLocaleString(),ef.x,ef.y); continue; }
+    if(ef.type==='damage'){ ctx.textAlign='center'; if(ef.crit){ ctx.fillStyle='#ffd740'; ctx.font='bold 22px sans-serif'; ctx.fillText(ef.dmg.toLocaleString(),ef.x,ef.y); ctx.font='bold 13px sans-serif'; ctx.fillText('CRITICAL!',ef.x,ef.y-20); } else { ctx.fillStyle='#fff'; ctx.font='bold 16px sans-serif'; ctx.fillText(ef.dmg.toLocaleString(),ef.x,ef.y); } continue; }
+    if(ef.type==='critburst'){ const pr=1-ef.t/30; ctx.strokeStyle='rgba(255,215,64,'+(ef.t/30)+')'; ctx.lineWidth=4; ctx.beginPath(); ctx.arc(ef.x,ef.y,ef.r+pr*40,0,Math.PI*2); ctx.stroke(); ctx.strokeStyle='rgba(255,255,255,'+(ef.t/30)+')'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(ef.x,ef.y,ef.r*0.6+pr*25,0,Math.PI*2); ctx.stroke(); ef.t--; continue; }
     const pr=1-ef.t/60, px=ef.x+(ef.tx-ef.x)*pr, py=ef.y+(ef.ty-ef.y)*pr;
     if(ef.type==='レーザー'){ ctx.strokeStyle='rgba(255,50,50,'+(ef.t/60)+')'; ctx.lineWidth=Math.max(2,ef.r/5); ctx.beginPath(); ctx.moveTo(ef.x,ef.y); const dx=ef.tx-ef.x,dy=ef.ty-ef.y,dl=Math.hypot(dx,dy)||1; ctx.lineTo(ef.x+dx/dl*600,ef.y+dy/dl*600); ctx.stroke(); }
     else if(ef.type==='爆発'){ ctx.strokeStyle='orange'; ctx.lineWidth=4; ctx.beginPath(); ctx.arc(ef.x,ef.y,ef.r*(CONFIG.explosionRate||2.5)*pr,0,Math.PI*2); ctx.stroke(); }
@@ -207,12 +210,21 @@ fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrEL
     if(map['ボスY座標']!=null) boss.y = map['ボスY座標'];
     if(map['ボスHP']!=null){ boss.hp = map['ボスHP']; boss.maxHp = map['ボスHP']; }
     if(map['初速']!=null) CONFIG.initialSpeed = map['初速'];
+    if(map['移動距離']!=null) CONFIG.moveDistance = map['移動距離'];
+    if(map['爆発範囲倍率']!=null) CONFIG.explosionRate = map['爆発範囲倍率'];
+    if(map['敵攻撃間隔（秒）']!=null) CONFIG.attackInterval = map['敵攻撃間隔（秒）']*60; // コード側はフレーム数(60fps前提)で使う
+    if(map['引っ張り取り消し距離']!=null) CONFIG.dragCancelDistance = map['引っ張り取り消し距離'];
+    // 要決定: シート「走ってる時の減速率」0.8 はコードのキー名「減速率」と不一致で現在は無効（既定0.99/frameで動作）。
+    // 0.8をそのまま/frameにすると初速約78.6から停止まで約20フレーム・総移動約390pxでほぼ動けなくなる。
+    // 適用するなら「1秒あたり0.8」として 0.8^(1/60)=0.99629/frame に変換するか、移動距離グラフから逆算するかを決めること。
+    // 要決定: シート「ボール直径」60 は未使用。コードとREADMEは30（R=15）で、シート「自分の判定」15とも30の方が整合する。
     if(map['スピード']!=null) CONFIG.speed = map['スピード'];
     if(map['自分の判定']!=null) MYHIT = map['自分の判定'];
     if(map['判定ピクセル']!=null){ CELL = map['判定ピクセル']; buildBossCells(); }
     if(map['ヒットバック量']!=null) CONFIG.hitbackAmount = map['ヒットバック量'];
     if(map['ヒットバック最低速度']!=null) CONFIG.hitbackMinSpeed = map['ヒットバック最低速度'];
-    if(map['クリティカル確率']!=null) CONFIG.critRate = map['クリティカル確率'];
+    if(map['クリティカル確率']!=null){ const v=map['クリティカル確率']; CONFIG.critRate = Math.min(1, Math.max(0, v>1 ? v/100 : v)); } // シートは%表記(10=10%)、コードは割合。未変換だとMath.random()<10で常時クリティカルになる
+    if(map['クリティカル硬直']!=null) CONFIG.critHitstop = map['クリティカル硬直']; // シートに「クリティカル硬直」(フレーム数)を足すと直接参照される。既定6フレーム≒0.1秒
     let hpSum=0; json.table.rows.slice(0,4).forEach((row,i)=>{ if(row.c[8]) allies[i].penetrate = row.c[8].v==='貫通'; if(row.c[4]) allies[i].speed=row.c[4].v; if(row.c[5]) allies[i].attack=row.c[5].v; if(row.c[7]){ allies[i].attr=row.c[7].v; allies[i].color={'火':'#ef5350','水':'#42a5f5','木':'#66bb6a','光':'#ffee58','闇':'#ab47bc'}[row.c[7].v]||allies[i].color; } if(row.c[6]) hpSum+=row.c[6].v; });
     if(hpSum){ myHp=hpSum; myMaxHp=hpSum; document.getElementById('myhpnum').textContent=myHp.toLocaleString(); }
     buildBossCells();
@@ -226,7 +238,7 @@ fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrEL
       const list=rows.slice(start+1).filter(r=>r[0]&&typeof r[1]==='number').map((r,i)=>({
         name:r[0], r:r[1]/2, x:r[2], y:r[3], hp:r[4], maxHp:r[4], attack:r[8]||5000, attackType:r[9], attackTurn:r[10]||2, waitTurn:r[11]||r[10]||2, countdown:r[10]||2, color:i===0?'#e53935':'#fb8c00'
       }));
-      if(list.length){ enemies.length=0; enemies.push(...list); buildBossCells();
+      if(list.length){ enemies.length=0; enemies.push(...list); boss = enemies[0]; buildBossCells(); // boss参照を差し替え後の先頭敵へ更新（旧オブジェクトを指したままになる競合を回避）
         for(const a of allies) for(const e of enemies){ if(Math.hypot(a.x-e.x,a.y-e.y)<e.r+R){ a.y=Math.min(H-R,e.y+e.r+R+4); } }
       }
     }
