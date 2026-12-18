@@ -59,9 +59,8 @@ function hitBoss(x, y, prevX, prevY) {
     }
   }
   if(bestD>=MYHIT) return null;
-  // 法線は「当たった点→ボール中心」の向き。軸固定法線だと斜め当たりで反射しきれず再接触を繰り返す（乱打の原因）
-  { let dx=x-best.x, dy=y-best.y, d=Math.hypot(dx,dy);
-    if(d<0.001){ dx=best.x-best.enemy.x; dy=best.y-best.enemy.y; d=Math.hypot(dx,dy)||1; }
+  // 法線は敵中心→ボール中心の放射方向。セルの角で法線が跳ねると反射角が不自然になるため
+  { let dx=x-best.enemy.x, dy=y-best.enemy.y, d=Math.hypot(dx,dy)||1;
     best.normal={x:dx/d,y:dy/d}; }
   return best;
 }
