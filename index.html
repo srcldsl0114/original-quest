@@ -103,10 +103,14 @@ function step(){
       if(ball.y>H-R){ball.y=H-R;ball.vy=-Math.abs(ball.vy);}
       const contact=hitBoss(ball.x,ball.y,prevX,prevY);
       if(contact && hitCooldown===0 && !contact.enemy.inside){
+        // 同じ敵への再ダメージは間隔を空ける（45度で敵と壁の間に挟まると反射のたびに当たって乱打に見えるため）。反射自体は間隔中も行う
+        const canDmg=(contact.enemy.hitCd||0)<=0;
+        if(canDmg){ contact.enemy.hitCd=CONFIG.enemyRehitInterval??15;
         const crit=Math.random()<(CONFIG.critRate??0.05); const dmg=Math.round((ball.attack||CONFIG.attack)*CONFIG.attrRate*(crit?(CONFIG.critMultiplier??7.5):1));
-        contact.enemy.hp=Math.max(0,contact.enemy.hp-dmg); contact.enemy.turnDmg=(contact.enemy.turnDmg||0)+dmg; effects=effects.filter(ef=>!(ef.type==='damage'&&ef.enemy===contact.enemy)); effects.push({x:contact.enemy.x,y:contact.enemy.y-contact.enemy.r-10,t:9999,dmg:contact.enemy.turnDmg,type:'damage',enemy:contact.enemy,crit:crit}); hitCooldown=3; contact.enemy.inside=true; // 離れるまで再ヒットしない
+        contact.enemy.hp=Math.max(0,contact.enemy.hp-dmg); contact.enemy.turnDmg=(contact.enemy.turnDmg||0)+dmg; effects=effects.filter(ef=>!(ef.type==='damage'&&ef.enemy===contact.enemy)); effects.push({x:contact.enemy.x,y:contact.enemy.y-contact.enemy.r-10,t:9999,dmg:contact.enemy.turnDmg,type:'damage',enemy:contact.enemy,crit:crit});
         hitstop=(CONFIG.enemyHitHitstop??2)+(crit?(CONFIG.critHitstop??6):0); // 硬直は足し算: 敵ヒット分＋クリティカル分
-        if(crit){ effects.push({x:contact.enemy.x,y:contact.enemy.y,t:30,type:'critburst',r:contact.enemy.r}); }
+        if(crit){ effects.push({x:contact.enemy.x,y:contact.enemy.y,t:30,type:'critburst',r:contact.enemy.r}); } }
+        hitCooldown=3; contact.enemy.inside=true; // 離れるまで再ヒットしない
         // 反射キャラ: 当たった点から中心方向へ敵が揺れる
         if(Math.hypot(ball.vx,ball.vy)>(CONFIG.hitbackMinSpeed??3)){ const hb=CONFIG.hitbackAmount??6;
         contact.enemy.homeX??=contact.enemy.x; contact.enemy.homeY??=contact.enemy.y;
@@ -126,7 +130,7 @@ function step(){
       }
     }
     if(hitCooldown>0 && hitCooldown<900)hitCooldown--; // クールダウンはフレーム単位（サブステップ単位だと斜め当たりで即切れて乱打になる）
-    let anyInside=false; for(const e of enemies){ if(Math.hypot(ball.x-e.x,ball.y-e.y)>e.r+MYHIT) e.inside=false; else anyInside=true; } if(!anyInside) hitCooldown=0;
+    let anyInside=false; for(const e of enemies){ if(Math.hypot(ball.x-e.x,ball.y-e.y)>e.r+MYHIT+3) e.inside=false; else anyInside=true; if(e.hitCd>0)e.hitCd--; } if(!anyInside) hitCooldown=0;
     ball.vx*=CONFIG.decelerationRate; ball.vy*=CONFIG.decelerationRate;
     if(Math.hypot(ball.vx,ball.vy)<CONFIG.stopSpeed && ball.moving){
       ball.moving=false;
@@ -226,6 +230,7 @@ fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrEL
     if(map['クリティカル硬直']!=null) CONFIG.critHitstop = map['クリティカル硬直']; // シートに「クリティカル硬直」(フレーム数)を足すと直接参照される。既定6フレーム≒0.1秒
     if(map['クリティカル倍率']!=null) CONFIG.critMultiplier = map['クリティカル倍率']; // シート「クリティカル倍率」を直接参照。既定7.5
     if(map['敵ヒット硬直']!=null) CONFIG.enemyHitHitstop = map['敵ヒット硬直']; // シート「敵ヒット硬直」(フレーム数)を直接参照。既定2フレーム
+    if(map['敵再ヒット間隔']!=null) CONFIG.enemyRehitInterval = map['敵再ヒット間隔']; // シート「敵再ヒット間隔」(フレーム数)を直接参照。既定15フレーム
     let hpSum=0; json.table.rows.slice(0,4).forEach((row,i)=>{ if(row.c[8]) allies[i].penetrate = row.c[8].v==='貫通'; if(row.c[4]) allies[i].speed=row.c[4].v; if(row.c[5]) allies[i].attack=row.c[5].v; if(row.c[7]){ allies[i].attr=row.c[7].v; allies[i].color={'火':'#ef5350','水':'#42a5f5','木':'#66bb6a','光':'#ffee58','闇':'#ab47bc'}[row.c[7].v]||allies[i].color; } if(row.c[6]) hpSum+=row.c[6].v; });
     if(hpSum){ myHp=hpSum; myMaxHp=hpSum; document.getElementById('myhpnum').textContent=myHp.toLocaleString(); }
     buildBossCells();
