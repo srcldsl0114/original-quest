@@ -75,6 +75,14 @@ let ball = allies[0];
 let effects = [];
 let myHp = 400000, myMaxHp = 400000, turn = 1;
 let drag = null, hitCooldown = 0, hitback = 0, bossShake = {x:0,y:0,t:0}, recentHits = [], hitstop = 0;
+let heart = null, heartIndex = 0; const HEART_SIZES=[{label:'小',r:8},{label:'中',r:12},{label:'大',r:16}];
+function spawnHeart(){ const s=HEART_SIZES[heartIndex%3]; heartIndex++;
+  for(let k=0;k<50;k++){ const x=30+Math.random()*(W-60), y=40+Math.random()*(H-140);
+    if(enemies.some(e=>e.hp>0&&Math.hypot(x-e.x,y-e.y)<e.r+s.r+10)) continue;
+    if(allies.some(a=>Math.hypot(x-a.x,y-a.y)<R+s.r+10)) continue;
+    heart={x,y,r:s.r,size:s.label}; return; }
+  heart={x:W/2,y:H/2,r:s.r,size:s.label}; }
+spawnHeart();
 function pos(e){ const r=cv.getBoundingClientRect(); return { x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height }; }
 cv.addEventListener('pointerdown', e => { const p=pos(e); if(!ball.moving && effects.length===0) drag={x:ball.x,y:ball.y,startX:p.x,startY:p.y}; });
 cv.addEventListener('pointermove', e => { if(drag){ const p=pos(e); drag.x=ball.x+(p.x-drag.startX); drag.y=ball.y+(p.y-drag.startY); } });
@@ -103,6 +111,14 @@ function step(){
       if(ball.x>W-R){ball.x=W-R;ball.vx=-Math.abs(ball.vx);}
       if(ball.y<R){ball.y=R;ball.vy=Math.abs(ball.vy);}
       if(ball.y>H-R){ball.y=H-R;ball.vy=-Math.abs(ball.vy);}
+      if(heart && Math.hypot(ball.x-heart.x,ball.y-heart.y)<R+heart.r){
+        const heal = heart.size==='小' ? Math.round((ball.maxHp||myMaxHp/4)*(CONFIG.heartSmallRate??0.5))
+                   : heart.size==='中' ? Math.round((ball.maxHp||myMaxHp/4)*(CONFIG.heartMidRate??1))
+                   : Math.round(myMaxHp*(CONFIG.heartLargeRate??0.7));
+        myHp=Math.min(myMaxHp,myHp+heal);
+        effects.push({x:heart.x,y:heart.y-14,t:50,dmg:heal,type:'heal'});
+        document.getElementById('mybar').style.width=(myHp/myMaxHp*100)+'%'; document.getElementById('myhpnum').textContent=myHp.toLocaleString();
+        heart=null; }
       const contact=hitBoss(ball.x,ball.y,prevX,prevY);
       if(contact && hitCooldown===0 && !contact.enemy.inside){
         // 同じ敵への再ダメージは間隔を空ける（45度で敵と壁の間に挟まると反射のたびに当たって乱打に見えるため）。反射自体は間隔中も行う
@@ -151,7 +167,7 @@ function step(){
           effects.push({x:e.x,y:e.y,t:60,delay:effects.length*(CONFIG.attackInterval||30),tx:near.x,ty:near.y,dmg:dmgTotal,type:e.attackType,r:e.r}); myHp=Math.max(0,myHp-dmgTotal); e.countdown=e.waitTurn??e.attackTurn??2; }
         else e.countdown--;
       }
-      turn++; allyIndex=(allyIndex+1)%4; ball=allies[allyIndex];
+      turn++; allyIndex=(allyIndex+1)%4; ball=allies[allyIndex]; spawnHeart(); // ターン開始時にハート出現（小→中→大の順）
       document.getElementById('mybar').style.width=(myHp/myMaxHp*100)+'%'; document.getElementById('myhpnum').textContent=myHp.toLocaleString();
     }
   }
@@ -183,8 +199,14 @@ function step(){
     }
     ctx.lineTo(gx,gy); ctx.stroke(); ctx.setLineDash([]);
   }
+  if(heart){ const r=heart.r; ctx.fillStyle='#ec407a'; ctx.beginPath();
+    ctx.moveTo(heart.x,heart.y+r*0.9);
+    ctx.bezierCurveTo(heart.x-r*1.4,heart.y-r*0.1,heart.x-r*0.7,heart.y-r*1.1,heart.x,heart.y-r*0.35);
+    ctx.bezierCurveTo(heart.x+r*0.7,heart.y-r*1.1,heart.x+r*1.4,heart.y-r*0.1,heart.x,heart.y+r*0.9);
+    ctx.fill(); ctx.fillStyle='#fff'; ctx.font='bold '+Math.max(9,r)+'px sans-serif'; ctx.textAlign='center'; ctx.fillText(heart.size,heart.x,heart.y+r*0.35); }
   for(const a of allies){ ctx.fillStyle=a.color; ctx.beginPath(); ctx.arc(a.x,a.y,R,0,Math.PI*2); ctx.fill(); }
   for(const ef of effects){ if(ef.delay>0){ef.delay--; continue;}
+    if(ef.type==='heal'){ ctx.fillStyle='#81c784'; ctx.font='bold 16px sans-serif'; ctx.textAlign='center'; ctx.fillText('+'+ef.dmg.toLocaleString(),ef.x,ef.y-(50-ef.t)*0.4); ef.t--; continue; }
     if(ef.type==='damage'){ ctx.textAlign='center'; if(ef.crit){ ctx.fillStyle='#ffd740'; ctx.font='bold 22px sans-serif'; ctx.fillText(ef.dmg.toLocaleString(),ef.x,ef.y); ctx.font='bold 13px sans-serif'; ctx.fillText('CRITICAL!',ef.x,ef.y-20); } else { ctx.fillStyle='#fff'; ctx.font='bold 16px sans-serif'; ctx.fillText(ef.dmg.toLocaleString(),ef.x,ef.y); } continue; }
     if(ef.type==='critburst'){ const pr=1-ef.t/30; ctx.strokeStyle='rgba(255,215,64,'+(ef.t/30)+')'; ctx.lineWidth=4; ctx.beginPath(); ctx.arc(ef.x,ef.y,ef.r+pr*40,0,Math.PI*2); ctx.stroke(); ctx.strokeStyle='rgba(255,255,255,'+(ef.t/30)+')'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(ef.x,ef.y,ef.r*0.6+pr*25,0,Math.PI*2); ctx.stroke(); ef.t--; continue; }
     const pr=1-ef.t/60, px=ef.x+(ef.tx-ef.x)*pr, py=ef.y+(ef.ty-ef.y)*pr;
@@ -233,7 +255,10 @@ fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrEL
     if(map['クリティカル倍率']!=null) CONFIG.critMultiplier = map['クリティカル倍率']; // シート「クリティカル倍率」を直接参照。既定7.5
     if(map['敵ヒット硬直']!=null) CONFIG.enemyHitHitstop = map['敵ヒット硬直']; // シート「敵ヒット硬直」(フレーム数)を直接参照。既定2フレーム
     if(map['敵再ヒット間隔']!=null) CONFIG.enemyRehitInterval = map['敵再ヒット間隔']; // シート「敵再ヒット間隔」(フレーム数)を直接参照。既定15フレーム
-    let hpSum=0; json.table.rows.slice(0,4).forEach((row,i)=>{ if(row.c[8]) allies[i].penetrate = row.c[8].v==='貫通'; if(row.c[4]) allies[i].speed=row.c[4].v; if(row.c[5]) allies[i].attack=row.c[5].v; if(row.c[7]){ allies[i].attr=row.c[7].v; allies[i].color={'火':'#ef5350','水':'#42a5f5','木':'#66bb6a','光':'#ffee58','闇':'#ab47bc'}[row.c[7].v]||allies[i].color; } if(row.c[6]) hpSum+=row.c[6].v; });
+    if(map['ハート小']!=null) CONFIG.heartSmallRate = map['ハート小']; // とった味方のHPに対する割合。既定0.5
+    if(map['ハート中']!=null) CONFIG.heartMidRate = map['ハート中']; // とった味方のHPに対する割合。既定1
+    if(map['ハート大']!=null) CONFIG.heartLargeRate = map['ハート大']; // 全体HPに対する割合。既定0.7
+    let hpSum=0; json.table.rows.slice(0,4).forEach((row,i)=>{ if(row.c[8]) allies[i].penetrate = row.c[8].v==='貫通'; if(row.c[4]) allies[i].speed=row.c[4].v; if(row.c[5]) allies[i].attack=row.c[5].v; if(row.c[7]){ allies[i].attr=row.c[7].v; allies[i].color={'火':'#ef5350','水':'#42a5f5','木':'#66bb6a','光':'#ffee58','闇':'#ab47bc'}[row.c[7].v]||allies[i].color; } if(row.c[6]){ allies[i].maxHp=row.c[6].v; hpSum+=row.c[6].v; } });
     if(hpSum){ myHp=hpSum; myMaxHp=hpSum; document.getElementById('myhpnum').textContent=myHp.toLocaleString(); }
     buildBossCells();
   }).catch(()=>{});
