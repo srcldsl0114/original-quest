@@ -59,13 +59,12 @@ function hitBoss(x, y, prevX, prevY) {
     }
   }
   if(bestD>=MYHIT) return null;
-  // 判定は円ではなく四角形セルの集まり。法線は当たったセルの面の向き（辺なら軸方向、角なら角からの方向）
-  { const c=best.cell;
-    if(best.x===x && best.y!==y) best.normal={x:0,y:Math.sign(y-best.y)};
-    else if(best.y===y && best.x!==x) best.normal={x:Math.sign(x-best.x),y:0};
-    else if(best.x!==x && best.y!==y){ const dx=x-best.x, dy=y-best.y, d=Math.hypot(dx,dy)||1; best.normal={x:dx/d,y:dy/d}; }
-    else if(prevX!=null && Math.abs(y-prevY)>=Math.abs(x-prevX)) best.normal={x:0,y:y>prevY?-1:1}; // 中心がセル内に入った場合
-    else best.normal={x:x>(prevX??x)?-1:1,y:0}; }
+  // 入ってきた方向の面を法線にする（上から当たれば上へ跳ねる）※元の方式
+  if(REFLECT_MODE==='radial' || prevX==null){
+    const dx=best.x-best.enemy.x, dy=best.y-best.enemy.y, d=Math.hypot(dx,dy)||1;
+    best.normal={x:dx/d,y:dy/d};
+  } else if(Math.abs(y-prevY)>=Math.abs(x-prevX)) best.normal={x:0,y:y>prevY?-1:1};
+  else best.normal={x:x>prevX?-1:1,y:0};
   return best;
 }
 const CONFIG = { initialSpeedRate: 1, decelerationRate: 0.99, enemyHitDecelerationRate: 0.8, stopSpeed: 0.3, ballDiameter: 30, attack: 38076, attrRate: 2.9998 };
