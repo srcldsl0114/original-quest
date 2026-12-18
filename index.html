@@ -199,7 +199,7 @@ fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrEL
   .then(r => r.text()).then(t => {
     const json = JSON.parse(t.substring(t.indexOf('{'), t.lastIndexOf('}')+1));
     const map = {};
-    json.table.rows.forEach(row => { if(row.c[0] && row.c[1]) map[row.c[0].v] = row.c[1].v; });
+    json.table.rows.forEach(row => { if(row.c[0] && row.c[1]){ const v=row.c[1].v ?? (row.c[1].f!=null?parseFloat(row.c[1].f):null); if(v!=null && !Number.isNaN(v)) map[row.c[0].v]=v; } }); // 文字列として入った数値も拾う
     if(map['初速倍率']!=null) CONFIG.initialSpeedRate = map['初速倍率'];
     if(map['減速率']!=null) CONFIG.decelerationRate = map['減速率'];
     if(map['停止速度']!=null) CONFIG.stopSpeed = map['停止速度'];
