@@ -75,7 +75,7 @@ let ball = allies[0];
 let effects = [];
 let myHp = 400000, myMaxHp = 400000, turn = 1;
 let drag = null, hitCooldown = 0, hitback = 0, bossShake = {x:0,y:0,t:0}, recentHits = [], hitstop = 0;
-let heart = null; const HEART_SIZES=[{label:'小',r:8},{label:'中',r:12},{label:'大',r:16}];
+let heart = null; const HEART_SIZES=[{label:'小',r:13},{label:'中',r:19},{label:'大',r:26}];
 function spawnHeart(){ // 枠（壁）にくっついた形でランダムな場所に湧く
   const s=HEART_SIZES[0], wall=Math.floor(Math.random()*4); let x,y;
   if(wall===0){ x=30+Math.random()*(W-60); y=s.r+2; } else if(wall===1){ x=30+Math.random()*(W-60); y=H-s.r-2; }
