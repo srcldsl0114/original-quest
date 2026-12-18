@@ -138,7 +138,7 @@ function step(){
         // 反射キャラ: 当たった点から中心方向へ敵が揺れる
         if(Math.hypot(ball.vx,ball.vy)>(CONFIG.hitbackMinSpeed??3)){ const hb=CONFIG.hitbackAmount??6;
         contact.enemy.homeX??=contact.enemy.x; contact.enemy.homeY??=contact.enemy.y;
-        const hdir=ball.penetrate?{x:ball.vx/(Math.hypot(ball.vx,ball.vy)||1),y:ball.vy/(Math.hypot(ball.vx,ball.vy)||1)}:{x:-contact.normal.x,y:-contact.normal.y};
+        const hdir=(()=>{ const dx=contact.enemy.x-contact.x, dy=contact.enemy.y-contact.y, d=Math.hypot(dx,dy)||1; return {x:dx/d,y:dy/d}; })(); // 当たった地点から敵の中心へ向けて揺れる
         const nx=contact.enemy.x+hdir.x*hb, ny=contact.enemy.y+hdir.y*hb;
         if(Math.hypot(nx-contact.enemy.homeX,ny-contact.enemy.homeY)<=hb){ moveEnemy(contact.enemy,nx,ny); } bossShake={x:contact.normal.x*hb, y:contact.normal.y*hb, t:10, enemy:contact.enemy}; }
 
