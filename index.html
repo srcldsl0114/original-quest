@@ -69,20 +69,24 @@ function hitBoss(x, y, prevX, prevY) {
 }
 const CONFIG = { initialSpeedRate: 1, decelerationRate: 0.99, enemyHitDecelerationRate: 0.8, stopSpeed: 0.3, ballDiameter: 30, attack: 38076, attrRate: 2.9998 };
 const ATK = CONFIG.attack, ATTR = CONFIG.attrRate;
-let allies = [0,1,2,3].map(i=>({x:80+i*80,y:H-60,vx:0,vy:0,moving:false,color:['#ffd54f','#64b5f6','#81c784','#ba68c8'][i],penetrate:i===2}));
+let allies = [0,1,2,3].map(i=>({x:80+i*80,y:H-60,vx:0,vy:0,moving:false,hp:100000,maxHp:100000,color:['#ffd54f','#64b5f6','#81c784','#ba68c8'][i],penetrate:i===2}));
 let allyIndex = 0;
 let ball = allies[0];
 let effects = [];
 let myHp = 400000, myMaxHp = 400000, turn = 1;
 let drag = null, hitCooldown = 0, hitback = 0, bossShake = {x:0,y:0,t:0}, recentHits = [], hitstop = 0;
-let heart = null, heartIndex = 0; const HEART_SIZES=[{label:'小',r:8},{label:'中',r:12},{label:'大',r:16}];
-function spawnHeart(){ const s=HEART_SIZES[heartIndex%3]; heartIndex++;
-  for(let k=0;k<50;k++){ const x=30+Math.random()*(W-60), y=40+Math.random()*(H-140);
-    if(enemies.some(e=>e.hp>0&&Math.hypot(x-e.x,y-e.y)<e.r+s.r+10)) continue;
-    if(allies.some(a=>Math.hypot(x-a.x,y-a.y)<R+s.r+10)) continue;
-    heart={x,y,r:s.r,size:s.label}; return; }
-  heart={x:W/2,y:H/2,r:s.r,size:s.label}; }
-spawnHeart();
+let heart = null; const HEART_SIZES=[{label:'小',r:8},{label:'中',r:12},{label:'大',r:16}];
+function spawnHeart(){ // 枠（壁）にくっついた形でランダムな場所に湧く
+  const s=HEART_SIZES[0], wall=Math.floor(Math.random()*4); let x,y;
+  if(wall===0){ x=30+Math.random()*(W-60); y=s.r+2; } else if(wall===1){ x=30+Math.random()*(W-60); y=H-s.r-2; }
+  else if(wall===2){ x=s.r+2; y=40+Math.random()*(H-80); } else { x=W-s.r-2; y=40+Math.random()*(H-80); }
+  heart={x,y,r:s.r,size:s.label,age:0}; }
+function heartTurnStart(){ // ターン開始時: 無ければ出現率で湧く。あれば成長間隔ごとに育つ
+  if(!heart){ const rate=CONFIG.heartSpawnRate??0.3; if(Math.random()<rate) spawnHeart(); }
+  else { heart.age++; const iv=CONFIG.heartGrowInterval??2;
+    if(heart.age%iv===0){ const i=HEART_SIZES.findIndex(s=>s.label===heart.size);
+      if(i<2){ heart.size=HEART_SIZES[i+1].label; heart.r=HEART_SIZES[i+1].r; } } } }
+heartTurnStart();
 function pos(e){ const r=cv.getBoundingClientRect(); return { x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height }; }
 cv.addEventListener('pointerdown', e => { const p=pos(e); if(!ball.moving && effects.length===0) drag={x:ball.x,y:ball.y,startX:p.x,startY:p.y}; });
 cv.addEventListener('pointermove', e => { if(drag){ const p=pos(e); drag.x=ball.x+(p.x-drag.startX); drag.y=ball.y+(p.y-drag.startY); } });
@@ -115,7 +119,9 @@ function step(){
         const heal = heart.size==='小' ? Math.round((ball.maxHp||myMaxHp/4)*(CONFIG.heartSmallRate??0.5))
                    : heart.size==='中' ? Math.round((ball.maxHp||myMaxHp/4)*(CONFIG.heartMidRate??1))
                    : Math.round(myMaxHp*(CONFIG.heartLargeRate??0.7));
-        myHp=Math.min(myMaxHp,myHp+heal);
+        let rest=heal; const order=[ball,...allies.filter(a=>a!==ball)];
+        for(const a of order){ const add=Math.min((a.maxHp||0)-(a.hp||0),rest); a.hp=(a.hp||0)+add; rest-=add; if(rest<=0)break; }
+        myHp=allies.reduce((s,a)=>s+(a.hp||0),0);
         effects.push({x:heart.x,y:heart.y-14,t:50,dmg:heal,type:'heal'});
         document.getElementById('mybar').style.width=(myHp/myMaxHp*100)+'%'; document.getElementById('myhpnum').textContent=myHp.toLocaleString();
         heart=null; }
@@ -164,10 +170,10 @@ function step(){
           else if(type.includes('爆発')){ const rad=e.r*(CONFIG.explosionRate||2.5)+R;
             hits=allies.filter(a=>Math.hypot(a.x-e.x,a.y-e.y)<=rad).length; }
           const dmgTotal=(e.attack||5000)*hits;
-          effects.push({x:e.x,y:e.y,t:60,delay:effects.length*(CONFIG.attackInterval||30),tx:near.x,ty:near.y,dmg:dmgTotal,type:e.attackType,r:e.r}); myHp=Math.max(0,myHp-dmgTotal); e.countdown=e.waitTurn??e.attackTurn??2; }
+          effects.push({x:e.x,y:e.y,t:60,delay:effects.length*(CONFIG.attackInterval||30),tx:near.x,ty:near.y,dmg:dmgTotal,type:e.attackType,r:e.r}); { let rest=dmgTotal; const alive=allies.filter(a=>(a.hp||0)>0); for(const a of alive){ const cut=Math.min(a.hp,Math.ceil(rest/alive.length)); a.hp-=cut; rest-=cut; } myHp=allies.reduce((s,a)=>s+(a.hp||0),0); } e.countdown=e.waitTurn??e.attackTurn??2; }
         else e.countdown--;
       }
-      turn++; allyIndex=(allyIndex+1)%4; ball=allies[allyIndex]; spawnHeart(); // ターン開始時にハート出現（小→中→大の順）
+      turn++; allyIndex=(allyIndex+1)%4; ball=allies[allyIndex]; heartTurnStart(); // ターン開始時: 出現率で湧く／2ターンごとに成長
       document.getElementById('mybar').style.width=(myHp/myMaxHp*100)+'%'; document.getElementById('myhpnum').textContent=myHp.toLocaleString();
     }
   }
@@ -204,7 +210,10 @@ function step(){
     ctx.bezierCurveTo(heart.x-r*1.4,heart.y-r*0.1,heart.x-r*0.7,heart.y-r*1.1,heart.x,heart.y-r*0.35);
     ctx.bezierCurveTo(heart.x+r*0.7,heart.y-r*1.1,heart.x+r*1.4,heart.y-r*0.1,heart.x,heart.y+r*0.9);
     ctx.fill(); ctx.fillStyle='#fff'; ctx.font='bold '+Math.max(9,r)+'px sans-serif'; ctx.textAlign='center'; ctx.fillText(heart.size,heart.x,heart.y+r*0.35); }
-  for(const a of allies){ ctx.fillStyle=a.color; ctx.beginPath(); ctx.arc(a.x,a.y,R,0,Math.PI*2); ctx.fill(); }
+  for(const a of allies){ ctx.fillStyle=a.color; ctx.beginPath(); ctx.arc(a.x,a.y,R,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#333'; ctx.fillRect(a.x-R,a.y+R+3,R*2,4);
+    ctx.fillStyle='#66bb6a'; ctx.fillRect(a.x-R,a.y+R+3,R*2*Math.max(0,(a.hp||0)/(a.maxHp||1)),4);
+    ctx.fillStyle='#fff'; ctx.font='bold 9px sans-serif'; ctx.textAlign='center'; ctx.fillText(Math.round(a.hp||0).toLocaleString(),a.x,a.y+R+16); }
   for(const ef of effects){ if(ef.delay>0){ef.delay--; continue;}
     if(ef.type==='heal'){ ctx.fillStyle='#81c784'; ctx.font='bold 16px sans-serif'; ctx.textAlign='center'; ctx.fillText('+'+ef.dmg.toLocaleString(),ef.x,ef.y-(50-ef.t)*0.4); ef.t--; continue; }
     if(ef.type==='damage'){ ctx.textAlign='center'; if(ef.crit){ ctx.fillStyle='#ffd740'; ctx.font='bold 22px sans-serif'; ctx.fillText(ef.dmg.toLocaleString(),ef.x,ef.y); ctx.font='bold 13px sans-serif'; ctx.fillText('CRITICAL!',ef.x,ef.y-20); } else { ctx.fillStyle='#fff'; ctx.font='bold 16px sans-serif'; ctx.fillText(ef.dmg.toLocaleString(),ef.x,ef.y); } continue; }
@@ -258,7 +267,9 @@ fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrEL
     if(map['ハート小']!=null) CONFIG.heartSmallRate = map['ハート小']; // とった味方のHPに対する割合。既定0.5
     if(map['ハート中']!=null) CONFIG.heartMidRate = map['ハート中']; // とった味方のHPに対する割合。既定1
     if(map['ハート大']!=null) CONFIG.heartLargeRate = map['ハート大']; // 全体HPに対する割合。既定0.7
-    let hpSum=0; json.table.rows.slice(0,4).forEach((row,i)=>{ if(row.c[8]) allies[i].penetrate = row.c[8].v==='貫通'; if(row.c[4]) allies[i].speed=row.c[4].v; if(row.c[5]) allies[i].attack=row.c[5].v; if(row.c[7]){ allies[i].attr=row.c[7].v; allies[i].color={'火':'#ef5350','水':'#42a5f5','木':'#66bb6a','光':'#ffee58','闇':'#ab47bc'}[row.c[7].v]||allies[i].color; } if(row.c[6]){ allies[i].maxHp=row.c[6].v; hpSum+=row.c[6].v; } });
+    if(map['ハート出現率']!=null){ const v=map['ハート出現率']; CONFIG.heartSpawnRate = Math.min(1, Math.max(0, v>1 ? v/100 : v)); } // %表記可。既定0.3
+    if(map['ハート成長間隔']!=null) CONFIG.heartGrowInterval = map['ハート成長間隔']; // 何ターンごとに育つか。既定2
+    let hpSum=0; json.table.rows.slice(0,4).forEach((row,i)=>{ if(row.c[8]) allies[i].penetrate = row.c[8].v==='貫通'; if(row.c[4]) allies[i].speed=row.c[4].v; if(row.c[5]) allies[i].attack=row.c[5].v; if(row.c[7]){ allies[i].attr=row.c[7].v; allies[i].color={'火':'#ef5350','水':'#42a5f5','木':'#66bb6a','光':'#ffee58','闇':'#ab47bc'}[row.c[7].v]||allies[i].color; } if(row.c[6]){ allies[i].maxHp=row.c[6].v; allies[i].hp=row.c[6].v; hpSum+=row.c[6].v; } });
     if(hpSum){ myHp=hpSum; myMaxHp=hpSum; document.getElementById('myhpnum').textContent=myHp.toLocaleString(); }
     buildBossCells();
   }).catch(()=>{});
