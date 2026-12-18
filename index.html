@@ -59,12 +59,10 @@ function hitBoss(x, y, prevX, prevY) {
     }
   }
   if(bestD>=MYHIT) return null;
-  // 入ってきた方向の面を法線にする（上から当たれば上へ跳ねる）
-  if(REFLECT_MODE==='radial' || prevX==null){
-    const dx=best.x-best.enemy.x, dy=best.y-best.enemy.y, d=Math.hypot(dx,dy)||1;
-    best.normal={x:dx/d,y:dy/d};
-  } else if(Math.abs(y-prevY)>=Math.abs(x-prevX)) best.normal={x:0,y:y>prevY?-1:1};
-  else best.normal={x:x>prevX?-1:1,y:0};
+  // 法線は「当たった点→ボール中心」の向き。軸固定法線だと斜め当たりで反射しきれず再接触を繰り返す（乱打の原因）
+  { let dx=x-best.x, dy=y-best.y, d=Math.hypot(dx,dy);
+    if(d<0.001){ dx=best.x-best.enemy.x; dy=best.y-best.enemy.y; d=Math.hypot(dx,dy)||1; }
+    best.normal={x:dx/d,y:dy/d}; }
   return best;
 }
 const CONFIG = { initialSpeedRate: 1, decelerationRate: 0.99, enemyHitDecelerationRate: 0.8, stopSpeed: 0.3, ballDiameter: 30, attack: 38076, attrRate: 2.9998 };
@@ -103,11 +101,10 @@ function step(){
       if(ball.x>W-R){ball.x=W-R;ball.vx=-Math.abs(ball.vx);}
       if(ball.y<R){ball.y=R;ball.vy=Math.abs(ball.vy);}
       if(ball.y>H-R){ball.y=H-R;ball.vy=-Math.abs(ball.vy);}
-      if(hitCooldown>0 && hitCooldown<900)hitCooldown--;
       const contact=hitBoss(ball.x,ball.y,prevX,prevY);
       if(contact && hitCooldown===0 && !contact.enemy.inside){
         const crit=Math.random()<(CONFIG.critRate??0.05); const dmg=Math.round((ball.attack||CONFIG.attack)*CONFIG.attrRate*(crit?(CONFIG.critMultiplier??7.5):1));
-        contact.enemy.hp=Math.max(0,contact.enemy.hp-dmg); contact.enemy.turnDmg=(contact.enemy.turnDmg||0)+dmg; effects=effects.filter(ef=>!(ef.type==='damage'&&ef.enemy===contact.enemy)); effects.push({x:contact.enemy.x,y:contact.enemy.y-contact.enemy.r-10,t:9999,dmg:contact.enemy.turnDmg,type:'damage',enemy:contact.enemy,crit:crit}); hitCooldown=2;
+        contact.enemy.hp=Math.max(0,contact.enemy.hp-dmg); contact.enemy.turnDmg=(contact.enemy.turnDmg||0)+dmg; effects=effects.filter(ef=>!(ef.type==='damage'&&ef.enemy===contact.enemy)); effects.push({x:contact.enemy.x,y:contact.enemy.y-contact.enemy.r-10,t:9999,dmg:contact.enemy.turnDmg,type:'damage',enemy:contact.enemy,crit:crit}); hitCooldown=3; contact.enemy.inside=true; // 離れるまで再ヒットしない
         hitstop=(CONFIG.enemyHitHitstop??2)+(crit?(CONFIG.critHitstop??6):0); // 硬直は足し算: 敵ヒット分＋クリティカル分
         if(crit){ effects.push({x:contact.enemy.x,y:contact.enemy.y,t:30,type:'critburst',r:contact.enemy.r}); }
         // 反射キャラ: 当たった点から中心方向へ敵が揺れる
@@ -128,6 +125,7 @@ function step(){
         break;
       }
     }
+    if(hitCooldown>0 && hitCooldown<900)hitCooldown--; // クールダウンはフレーム単位（サブステップ単位だと斜め当たりで即切れて乱打になる）
     let anyInside=false; for(const e of enemies){ if(Math.hypot(ball.x-e.x,ball.y-e.y)>e.r+MYHIT) e.inside=false; else anyInside=true; } if(!anyInside) hitCooldown=0;
     ball.vx*=CONFIG.decelerationRate; ball.vy*=CONFIG.decelerationRate;
     if(Math.hypot(ball.vx,ball.vy)<CONFIG.stopSpeed && ball.moving){
