@@ -74,7 +74,9 @@ let allyIndex = 0;
 let ball = allies[0];
 let effects = [];
 let myHp = 400000, myMaxHp = 400000, turn = 1;
+let questReady=false, cleared=false, clearTurn=0, pendingClear=false, gameOver=false; // クエスト読込完了後に全敵消滅でクリア判定。pendingClear=全敵HP0の瞬間に記録（消滅演出中にターンが進んでクリアターン数がずれるのを防ぐ）
 let drag = null, hitCooldown = 0, hitback = 0, bossShake = {x:0,y:0,t:0}, recentHits = [], hitstop = 0;
+let physFrame = 0, hitLog = []; // カンカン判定用: 硬直を除いた物理フレームと直近ヒット履歴
 let heart = null; const HEART_SIZES=[{label:'小',r:13},{label:'中',r:19},{label:'大',r:26}]; // サイズはシート「ハート小サイズ」等で変更可
 function spawnHeart(){ // 枠（壁）にくっついた形でランダムな場所に湧く
   const s=HEART_SIZES[0], wall=Math.floor(Math.random()*4); let x,y;
@@ -82,13 +84,14 @@ function spawnHeart(){ // 枠（壁）にくっついた形でランダムな場
   else if(wall===2){ x=s.r+2; y=40+Math.random()*(H-80); } else { x=W-s.r-2; y=40+Math.random()*(H-80); }
   heart={x,y,r:s.r,size:s.label,age:0}; }
 function heartTurnStart(){ // ターン開始時: 無ければ出現率で湧く。あれば成長間隔ごとに育つ
+  if(cleared||pendingClear||gameOver) return;
   if(!heart){ const rate=CONFIG.heartSpawnRate??0.3; if(Math.random()<rate) spawnHeart(); }
   else { heart.age++; const iv=CONFIG.heartGrowInterval??2;
     if(heart.age%iv===0){ const i=HEART_SIZES.findIndex(s=>s.label===heart.size);
       if(i<2){ heart.size=HEART_SIZES[i+1].label; heart.r=HEART_SIZES[i+1].r; } } } }
 heartTurnStart();
 function pos(e){ const r=cv.getBoundingClientRect(); return { x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height }; }
-cv.addEventListener('pointerdown', e => { const p=pos(e); if(!ball.moving && effects.length===0) drag={x:ball.x,y:ball.y,startX:p.x,startY:p.y}; });
+cv.addEventListener('pointerdown', e => { if(cleared||gameOver){ location.reload(); return; } if(pendingClear) return; const p=pos(e); if(!ball.moving && effects.length===0) drag={x:ball.x,y:ball.y,startX:p.x,startY:p.y}; });
 cv.addEventListener('pointermove', e => { if(drag){ const p=pos(e); drag.x=ball.x+(p.x-drag.startX); drag.y=ball.y+(p.y-drag.startY); } });
 cv.addEventListener('pointerup', () => {
   if(!drag) return;
@@ -102,10 +105,14 @@ cv.addEventListener('pointerup', () => {
   ball.moving=true; drag=null;
 });
 function step(){
+  for(const e of enemies){ if(e.hp<=0 && !e.gone){ if(e.deathT==null){ e.deathT=CONFIG.enemyDeathDelay??30; effects.push({x:e.x,y:e.y,t:24,type:'deathburst',r:e.r,color:e.color}); } else if(e.deathT>0) e.deathT--; if(e.deathT<=0) e.gone=true; } }
+  if(questReady && !pendingClear && enemies.length>0 && enemies.every(e=>e.hp<=0)){ pendingClear=true; clearTurn=turn; } // 全敵を倒した瞬間のターンを記録。消滅遅延の間にボールが止まってもターンが進まない
+  if(pendingClear && !cleared && !ball.moving && enemies.every(e=>e.gone)){ cleared=true; heart=null; }
   if(bossShake.t>0){ bossShake.t--; const e=bossShake.enemy; let nx=e.x+(e.homeX-e.x)*0.3, ny=e.y+(e.homeY-e.y)*0.3; if(bossShake.t===0){nx=e.homeX;ny=e.homeY;} moveEnemy(e,nx,ny); }
   // ヒットバック: 敵の当たり判定がわずかに揺れ動く
   if(hitstop>0){ hitstop--; } // クリティカル硬直: 物理だけ止めて描画は続ける
   else if(ball.moving){
+    physFrame++; // 硬直中は数えない（硬直3フレーム×2で判定窓5フレームに入らなくなるため）
     // 1ピクセルずつ進めて、触れた瞬間の位置で反射する（入射角=反射角）
     const speed=Math.hypot(ball.vx,ball.vy), steps=Math.max(1,Math.ceil(speed));
     for(let i=0;i<steps;i++){
@@ -131,6 +138,12 @@ function step(){
         // 同じ敵への再ダメージは間隔を空ける（45度で敵と壁の間に挟まると反射のたびに当たって乱打に見えるため）。反射自体は間隔中も行う
         const canDmg=!contact.enemy.inside && (contact.enemy.hitCd||0)<=0;
         if(canDmg){ contact.enemy.hitCd=CONFIG.enemyRehitInterval??15;
+        // カンカン判定: 同じ敵への直近Nヒットが物理Wフレーム以内に収まったらカンカン状態（減速が緩む）
+        hitLog.push({enemy:contact.enemy, frame:physFrame});
+        hitLog=hitLog.filter(h=>physFrame-h.frame<=(CONFIG.kankanWindow??5));
+        const sameHits=hitLog.filter(h=>h.enemy===contact.enemy);
+        if(sameHits.length>=(CONFIG.kankanHits??3) || (contact.enemy.kankanUntil!=null && physFrame<=contact.enemy.kankanUntil))
+          contact.enemy.kankanUntil=physFrame+(CONFIG.kankanWindow??5); // カンカン中は同じ敵へのヒットで持続を延長
         const crit=Math.random()<(CONFIG.critRate??0.05); const dmg=Math.round((ball.attack||CONFIG.attack)*CONFIG.attrRate*(crit?(CONFIG.critMultiplier??7.5):1));
         contact.enemy.hp=Math.max(0,contact.enemy.hp-dmg); contact.enemy.turnDmg=(contact.enemy.turnDmg||0)+dmg; effects=effects.filter(ef=>!(ef.type==='damage'&&ef.enemy===contact.enemy)); effects.push({x:contact.enemy.x,y:contact.enemy.y-contact.enemy.r-10,t:9999,dmg:contact.enemy.turnDmg,type:'damage',enemy:contact.enemy,crit:crit});
         hitstop=(CONFIG.enemyHitHitstop??2)+(crit?(CONFIG.critHitstop??6):0); // 硬直は足し算: 敵ヒット分＋クリティカル分
@@ -151,7 +164,8 @@ function step(){
         // 面反射後も敵中心へ向かってたら、その成分だけ消して滑らせる（頭上を滑って沈み込むすり抜け防止）
         { const e=contact.enemy; let rx=ball.x-e.x, ry=ball.y-e.y, rd=Math.hypot(rx,ry)||1; rx/=rd; ry/=rd;
           const rdot=ball.vx*rx+ball.vy*ry; if(rdot<0){ ball.vx-=rdot*rx; ball.vy-=rdot*ry; } }
-        ball.vx*=CONFIG.enemyHitDecelerationRate; ball.vy*=CONFIG.enemyHitDecelerationRate;
+        { const decel=(contact.enemy.kankanUntil!=null && physFrame<=contact.enemy.kankanUntil) ? (CONFIG.kankanDecelerationRate??0.97) : CONFIG.enemyHitDecelerationRate;
+          ball.vx*=decel; ball.vy*=decel; } // カンカン中は減速が緩む（シート「カンカン減速率」）
         ball.x=prevX; ball.y=prevY;
         { let guard=0; while(hitBoss(ball.x,ball.y,prevX,prevY)&&guard++<200){ const e=contact.enemy; let rx=ball.x-e.x, ry=ball.y-e.y, rd=Math.hypot(rx,ry)||1; ball.x+=rx/rd; ball.y+=ry/rd; } }
         break;
@@ -162,8 +176,8 @@ function step(){
     ball.vx*=CONFIG.decelerationRate; ball.vy*=CONFIG.decelerationRate;
     if(Math.hypot(ball.vx,ball.vy)<CONFIG.stopSpeed && ball.moving){
       ball.moving=false;
-      // 敵ターン: 生きてる敵が攻撃してくる
-      effects=effects.filter(ef=>ef.type!=='damage');  for(const e of enemies){ e.turnDmg=0; if(e.hp<=0) continue;
+      // 敵ターン: 生きてる敵が攻撃してくる（全敵HP0ならクリア待ちなので敵ターンもターン進行もしない）
+      effects=effects.filter(ef=>ef.type!=='damage');  if(!pendingClear) for(const e of enemies){ e.turnDmg=0; if(e.hp<=0) continue; if(allies.every(a=>(a.hp||0)<=0)) break;
         e.countdown??=e.attackTurn??2;
         if(e.countdown<=1){ const near=allies.reduce((a,b)=>Math.hypot(b.x-e.x,b.y-e.y)<Math.hypot(a.x-e.x,a.y-e.y)?b:a,allies[0]);
           // 当たった味方の人数分ダメージ（2体当たれば倍）
@@ -174,16 +188,20 @@ function step(){
           else if(type.includes('爆発')){ const rad=e.r*(CONFIG.explosionRate||2.5)+R;
             hits=allies.filter(a=>Math.hypot(a.x-e.x,a.y-e.y)<=rad).length; }
           const dmgTotal=(e.attack||5000)*hits;
-          if(dmgTotal>0){ effects.push({x:e.x,y:e.y,t:60,delay:effects.length*(CONFIG.attackInterval||30),tx:near.x,ty:near.y,dmg:dmgTotal,type:e.attackType,r:e.r}); { let rest=dmgTotal; const alive=allies.filter(a=>(a.hp||0)>0); for(const a of alive){ const cut=Math.min(a.hp,Math.ceil(rest/alive.length)); a.hp-=cut; rest-=cut; } myHp=allies.reduce((s,a)=>s+(a.hp||0),0); } } e.countdown=e.waitTurn??e.attackTurn??2; }
+          if(dmgTotal>0){ effects.push({x:e.x,y:e.y,t:60,delay:effects.length*(CONFIG.attackInterval||30),tx:near.x,ty:near.y,dmg:dmgTotal,type:e.attackType,r:e.r}); { let rest=dmgTotal, alive=allies.filter(a=>(a.hp||0)>0); while(rest>0&&alive.length){ const share=Math.ceil(rest/alive.length); let dealt=0; for(const a of alive){ const cut=Math.min(a.hp,share,rest-dealt); a.hp-=cut; dealt+=cut; if(dealt>=rest)break; } rest-=dealt; alive=allies.filter(a=>(a.hp||0)>0); if(dealt===0)break; } myHp=allies.reduce((s,a)=>s+(a.hp||0),0); } } e.countdown=e.waitTurn??e.attackTurn??2; } // ダメージは生存味方で均等割りし、倒れた味方の分は残りに再配分（合計が目減りしない）
         else e.countdown--;
       }
-      turn++; allyIndex=(allyIndex+1)%4; ball=allies[allyIndex]; heartTurnStart(); // ターン開始時: 出現率で湧く／2ターンごとに成長
+      if(!pendingClear && allies.every(a=>(a.hp||0)<=0)) gameOver=true; // 全滅でゲームオーバー（今まではHP0のままターンが回り続けた）
+      if(!pendingClear && !gameOver){ turn++; allyIndex=(allyIndex+1)%4; ball=allies[allyIndex]; heartTurnStart(); } // ターン開始時: 出現率で湧く／2ターンごとに成長
       document.getElementById('mybar').style.width=(myHp/myMaxHp*100)+'%'; document.getElementById('myhpnum').textContent=myHp.toLocaleString();
     }
   }
     ctx.clearRect(0,0,W,H);
   // 見た目は円で描く（判定セルは判定専用。1pxセル1万個を毎フレーム描かない）
-  for (const [ei,e] of enemies.entries()) { if (e.hp<=0) continue; ctx.fillStyle=e.color; ctx.beginPath(); ctx.arc(e.x,e.y,e.r,0,Math.PI*2); ctx.fill();
+  for (const [ei,e] of enemies.entries()) { if (e.gone) continue;
+    if(e.hp<=0){ const dly=CONFIG.enemyDeathDelay??30, a=dly>0?Math.max(0,(e.deathT??dly)/dly):0;
+      ctx.globalAlpha=a; ctx.fillStyle=e.color; ctx.beginPath(); ctx.arc(e.x,e.y,e.r*(0.7+0.3*a),0,Math.PI*2); ctx.fill(); ctx.globalAlpha=1; continue; }
+    ctx.fillStyle=e.color; ctx.beginPath(); ctx.arc(e.x,e.y,e.r,0,Math.PI*2); ctx.fill();
     if(ei>0){ ctx.fillStyle='#333'; ctx.fillRect(e.x-e.r,e.y+e.r+4,e.r*2,5);
     ctx.fillStyle='#66bb6a'; ctx.fillRect(e.x-e.r,e.y+e.r+4,e.r*2*e.hp/e.maxHp,5); }
     ctx.fillStyle='red'; ctx.font='bold 20px sans-serif'; ctx.textAlign='center';
@@ -226,6 +244,7 @@ function step(){
   for(const ef of effects){ if(ef.delay>0){ef.delay--; continue;}
     if(ef.type==='heal'){ ctx.fillStyle='#81c784'; ctx.font='bold 16px sans-serif'; ctx.textAlign='center'; ctx.fillText('+'+ef.dmg.toLocaleString(),ef.x,ef.y-(50-ef.t)*0.4); ef.t--; continue; }
     if(ef.type==='damage'){ ctx.textAlign='center'; if(ef.crit){ ctx.fillStyle='#ffd740'; ctx.font='bold 22px sans-serif'; ctx.fillText(ef.dmg.toLocaleString(),ef.x,ef.y); ctx.font='bold 13px sans-serif'; ctx.fillText('CRITICAL!',ef.x,ef.y-20); } else { ctx.fillStyle='#fff'; ctx.font='bold 16px sans-serif'; ctx.fillText(ef.dmg.toLocaleString(),ef.x,ef.y); } continue; }
+    if(ef.type==='deathburst'){ const pr=1-ef.t/24; ctx.strokeStyle=ef.color||'#fff'; ctx.globalAlpha=ef.t/24; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(ef.x,ef.y,ef.r*(0.8+pr*0.9),0,Math.PI*2); ctx.stroke(); ctx.globalAlpha=1; ef.t--; continue; }
     if(ef.type==='critburst'){ const pr=1-ef.t/30; ctx.strokeStyle='rgba(255,215,64,'+(ef.t/30)+')'; ctx.lineWidth=4; ctx.beginPath(); ctx.arc(ef.x,ef.y,ef.r+pr*40,0,Math.PI*2); ctx.stroke(); ctx.strokeStyle='rgba(255,255,255,'+(ef.t/30)+')'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(ef.x,ef.y,ef.r*0.6+pr*25,0,Math.PI*2); ctx.stroke(); ef.t--; continue; }
     const pr=1-ef.t/60, px=ef.x+(ef.tx-ef.x)*pr, py=ef.y+(ef.ty-ef.y)*pr;
     if(ef.type==='レーザー'){ ctx.strokeStyle='rgba(255,50,50,'+(ef.t/60)+')'; ctx.lineWidth=Math.max(2,ef.r/5); ctx.beginPath(); ctx.moveTo(ef.x,ef.y); const dx=ef.tx-ef.x,dy=ef.ty-ef.y,dl=Math.hypot(dx,dy)||1; ctx.lineTo(ef.x+dx/dl*600,ef.y+dy/dl*600); ctx.stroke(); }
@@ -235,6 +254,8 @@ function step(){
     ef.t--;
   }
   effects=effects.filter(ef=>ef.t>0);
+  if(cleared){ ctx.fillStyle='rgba(0,0,0,0.55)'; ctx.fillRect(0,0,W,H); ctx.fillStyle='#ffd740'; ctx.font='bold 34px sans-serif'; ctx.textAlign='center'; ctx.fillText('QUEST CLEAR!',W/2,H/2-10); ctx.fillStyle='#fff'; ctx.font='16px sans-serif'; ctx.fillText(clearTurn+'ターンでクリア',W/2,H/2+22); ctx.font='13px sans-serif'; ctx.fillText('タップで再挑戦',W/2,H/2+48); }
+  if(gameOver){ ctx.fillStyle='rgba(0,0,0,0.55)'; ctx.fillRect(0,0,W,H); ctx.fillStyle='#ef5350'; ctx.font='bold 34px sans-serif'; ctx.textAlign='center'; ctx.fillText('GAME OVER',W/2,H/2-10); ctx.fillStyle='#fff'; ctx.font='16px sans-serif'; ctx.fillText(turn+'ターン目で全滅',W/2,H/2+22); ctx.font='13px sans-serif'; ctx.fillText('タップで再挑戦',W/2,H/2+48); }
   requestAnimationFrame(step);
 }
 step();
@@ -281,6 +302,10 @@ fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrEL
     if(map['ハート小サイズ']!=null) HEART_SIZES[0].r = map['ハート小サイズ'];
     if(map['ハート中サイズ']!=null) HEART_SIZES[1].r = map['ハート中サイズ'];
     if(map['ハート大サイズ']!=null) HEART_SIZES[2].r = map['ハート大サイズ'];
+    if(map['敵消滅遅延']!=null) CONFIG.enemyDeathDelay = map['敵消滅遅延']; // HP0になってから消えるまでのフレーム数。既定30
+    if(map['カンカン判定ヒット数']!=null) CONFIG.kankanHits = map['カンカン判定ヒット数']; // この回数のヒットが判定フレーム内に収まるとカンカン状態。既定3
+    if(map['カンカン判定フレーム']!=null) CONFIG.kankanWindow = map['カンカン判定フレーム']; // 物理フレーム（硬直除く）。既定5
+    if(map['カンカン減速率']!=null) CONFIG.kankanDecelerationRate = map['カンカン減速率']; // カンカン中の敵接触減速率。既定0.97（通常は敵接触時の減速率）
     if(heart){ const s=HEART_SIZES.find(s=>s.label===heart.size); if(s) heart.r=s.r; }
     if(!heart) heartTurnStart(); // シート読み込み後に出現率で判定し直す（読み込み前は既定値で判定してしまうため）
     let hpSum=0; json.table.rows.slice(0,4).forEach((row,i)=>{ if(row.c[8]) allies[i].penetrate = row.c[8].v==='貫通'; if(row.c[4]) allies[i].speed=row.c[4].v; if(row.c[5]) allies[i].attack=row.c[5].v; if(row.c[7]){ allies[i].attr=row.c[7].v; allies[i].color={'火':'#ef5350','水':'#42a5f5','木':'#66bb6a','光':'#ffee58','闇':'#ab47bc'}[row.c[7].v]||allies[i].color; } if(row.c[6]){ allies[i].maxHp=row.c[6].v; allies[i].hp=row.c[6].v; hpSum+=row.c[6].v; } });
@@ -296,11 +321,12 @@ fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrEL
       const list=rows.slice(start+1).filter(r=>r[0]&&typeof r[1]==='number').map((r,i)=>({
         name:r[0], r:r[1]/2, x:r[2], y:r[3], hp:r[4], maxHp:r[4], attack:r[8]||5000, attackType:r[9], attackTurn:r[10]||2, waitTurn:r[11]||r[10]||2, countdown:r[10]||2, color:i===0?'#e53935':'#fb8c00'
       }));
-      if(list.length){ enemies.length=0; enemies.push(...list); boss = enemies[0]; buildBossCells(); // boss参照を差し替え後の先頭敵へ更新（旧オブジェクトを指したままになる競合を回避）
+      if(list.length){ enemies.length=0; enemies.push(...list); boss = enemies[0]; questReady=true; buildBossCells(); // boss参照を差し替え後の先頭敵へ更新（旧オブジェクトを指したままになる競合を回避）
         for(const a of allies) for(const e of enemies){ if(Math.hypot(a.x-e.x,a.y-e.y)<e.r+R){ a.y=Math.min(H-R,e.y+e.r+R+4); } }
       }
     }
-  }).catch(()=>{});
+    questReady=true; // 読込が終われば既定配置でもクリア判定を有効化（見出しが見つからない場合に判定が永久に無効になるのを防ぐ）
+  }).catch(()=>{ questReady=true; }); // 読込失敗時は既定配置でクリア判定を有効化
 </script>
 </body>
 </html>
