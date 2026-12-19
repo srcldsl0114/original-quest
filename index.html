@@ -375,7 +375,7 @@ fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrEL
     if(heart){ const s=HEART_SIZES.find(s=>s.label===heart.size); if(s) heart.r=s.r; }
     if(!heart) heartTurnStart(); // シート読み込み後に出現率で判定し直す（読み込み前は既定値で判定してしまうため）
   }).catch(()=>{});
-fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrELoifC0JwSbs/gviz/tq?tqx=out:json&sheet=' + encodeURIComponent('キャラ設定'))
+fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrELoifC0JwSbs/gviz/tq?tqx=out:json&headers=0&range=A1:I9&sheet=' + encodeURIComponent('キャラ設定')) // 範囲指定で属性の文字列が型判定で消えないように
   .then(r => r.text()).then(t => {
     const json = JSON.parse(t.substring(t.indexOf('{'), t.lastIndexOf('}')+1));
     // 味方はシートの行数ぶん（キャラ追加可。仕様設定は10行目から）
