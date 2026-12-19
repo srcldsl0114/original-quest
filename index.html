@@ -87,7 +87,7 @@ let quests=null, currentQuestId=null, selectingQuest=false; // クエスト: 敵
 function startQuest(id){
   const q=quests && quests.find(q=>String(q.id)===String(id)); if(!q) return;
   currentQuestId=q.id; stages=q.stages; stageIndex=0;
-  enemies.length=0; enemies.push(...stages[0]); boss=enemies[0]; buildBossCells();
+  enemies.length=0; enemies.push(...stages[0]); boss=enemies.find(e=>e.isBoss)||enemies[0]; buildBossCells();
   allies.forEach((a,i)=>{ a.x=W*(i+1)/(allies.length+1); a.y=H-60-(i%2)*25; a.vx=0; a.vy=0; a.moving=false; a.hp=a.maxHp; }); // 初期位置は上下にずらす
   for(const a of allies) for(const e of enemies){ if(Math.hypot(a.x-e.x,a.y-e.y)<e.r+R){ a.y=Math.min(H-R,e.y+e.r+R+4); } }
   myHp=allies.reduce((s,a)=>s+(a.hp||0),0); myMaxHp=allies.reduce((s,a)=>s+(a.maxHp||0),0);
@@ -146,7 +146,7 @@ function update(){
     if(stages && stageIndex<stages.length-1) pendingNextStage=true; // 次のマップがある間はクリアにせずマップ移行待ち
     else { pendingClear=true; clearTurn=turn; } } // 全敵を倒した瞬間のターンを記録。消滅遅延の間にボールが止まってもターンが進まない
   if(pendingNextStage && !ball.moving && enemies.every(e=>e.gone)){
-    stageIndex++; enemies.length=0; enemies.push(...stages[stageIndex]); boss=enemies[0]; buildBossCells();
+    stageIndex++; enemies.length=0; enemies.push(...stages[stageIndex]); boss=enemies.find(e=>e.isBoss)||enemies[0]; buildBossCells();
     allies.forEach((a,i)=>{ a.x=W*(i+1)/(allies.length+1); a.y=H-60-(i%2)*25; a.vx=0; a.vy=0; a.moving=false; });
     for(const a of allies) for(const e of enemies){ if(Math.hypot(a.x-e.x,a.y-e.y)<e.r+R){ a.y=Math.min(H-R,e.y+e.r+R+4); } }
     ball=allies[allyIndex]; heart=null; effects=[]; hitLog=[]; pendingNextStage=false; stageBannerT=90; heartTurnStart(); }
@@ -193,7 +193,10 @@ function update(){
           wallGap=Math.min(wallGap, Math.hypot(ex-ox,ey-oy)-er-o.r); } // 敵と敵の間の隙間も対象
         if(wallGap<=(CONFIG.kankanGapMax??45) && (sameHits.length>=(CONFIG.kankanHits??3) || (contact.enemy.kankanUntil!=null && physFrame<=contact.enemy.kankanUntil)))
           contact.enemy.kankanUntil=physFrame+(CONFIG.kankanWindow??5); // カンカン中は同じ敵へのヒットで持続を延長
-        const crit=Math.random()<(CONFIG.critRate??0.05); const dmg=Math.round((ball.attack||CONFIG.attack)*CONFIG.attrRate*(crit?(CONFIG.critMultiplier??7.5):1));
+        const crit=Math.random()<(CONFIG.critRate??0.05);
+        const weakHit=contact.enemy.weakX!=null && Math.hypot(ball.x-(contact.enemy.x+contact.enemy.weakX), ball.y-(contact.enemy.y-(contact.enemy.weakY||0)))<R+(contact.enemy.weakSize||20)/2;
+        const dmg=Math.round((ball.attack||CONFIG.attack)*CONFIG.attrRate*(crit?(CONFIG.critMultiplier??7.5):1)*(weakHit?(contact.enemy.weakRate||2):1));
+        if(weakHit) effects.push({x:contact.enemy.x+contact.enemy.weakX,y:contact.enemy.y-(contact.enemy.weakY||0)-16,t:40,type:'weak'});
         contact.enemy.hp=Math.max(0,contact.enemy.hp-dmg); contact.enemy.turnDmg=(contact.enemy.turnDmg||0)+dmg; effects=effects.filter(ef=>!(ef.type==='damage'&&ef.enemy===contact.enemy)); effects.push({x:contact.enemy.x,y:contact.enemy.y-contact.enemy.r-10,t:9999,dmg:contact.enemy.turnDmg,type:'damage',enemy:contact.enemy,crit:crit});
         hitstop=(CONFIG.enemyHitHitstop??2)+(crit?(CONFIG.critHitstop??6):0); // 硬直は足し算: 敵ヒット分＋クリティカル分
         if(crit){ effects.push({x:contact.enemy.x,y:contact.enemy.y,t:30,type:'critburst',r:contact.enemy.r}); } }
@@ -260,17 +263,18 @@ function step(){
   ctx.clearRect(0,0,W,H);
   // 見た目は円で描く（判定セルは判定専用。1pxセル1万個を毎フレーム描かない）
   for (const [ei,e] of enemies.entries()) { if (e.gone) continue;
-    if(e.hp<=0){ ctx.fillStyle=e.color; ctx.beginPath(); ctx.arc(e.x,e.y,e.r,0,Math.PI*2); ctx.fill(); if(ei===0){ ctx.strokeStyle='#eceff1'; ctx.lineWidth=3; ctx.stroke(); } continue; } // 消滅遅延中は見た目も判定もそのまま（薄くも小さくもならない）。消えた瞬間に両方消える
+    if(e.hp<=0){ ctx.fillStyle=e.color; ctx.beginPath(); ctx.arc(e.x,e.y,e.r,0,Math.PI*2); ctx.fill(); if(e.isBoss){ ctx.strokeStyle='#eceff1'; ctx.lineWidth=3; ctx.stroke(); } continue; } // 消滅遅延中は見た目も判定もそのまま（薄くも小さくもならない）。消えた瞬間に両方消える
     ctx.fillStyle=e.color; ctx.beginPath(); ctx.arc(e.x,e.y,e.r,0,Math.PI*2); ctx.fill();
-    if(ei===0){ ctx.strokeStyle='#eceff1'; ctx.lineWidth=3; ctx.stroke(); } // 黒っぽいボスは白い縁取りで視認性を確保
-    if(ei>0){ ctx.fillStyle='#333'; ctx.fillRect(e.x-e.r,e.y+e.r+4,e.r*2,5); // ザコだけ下にHPバー（ボスは上のバー）
+    if(e.isBoss){ ctx.strokeStyle='#eceff1'; ctx.lineWidth=3; ctx.stroke(); } // 黒っぽいボスは白い縁取りで視認性を確保
+    if(!e.isBoss){ ctx.fillStyle='#333'; ctx.fillRect(e.x-e.r,e.y+e.r+4,e.r*2,5); // ザコだけ下にHPバー（ボスは上のバー）
     ctx.fillStyle='#fdd835'; ctx.fillRect(e.x-e.r,e.y+e.r+4,e.r*2*Math.max(0,Math.min(1,e.hp/e.maxHp)),5);
     ctx.fillStyle={'火':'#ef5350','水':'#42a5f5','木':'#66bb6a','光':'#ffee58','闇':'#ab47bc'}[e.attr]||'#9e9e9e';
     ctx.beginPath(); ctx.arc(e.x-e.r-8,e.y+e.r+6.5,5,0,Math.PI*2); ctx.fill();
     ctx.strokeStyle='rgba(255,255,255,0.7)'; ctx.lineWidth=1; ctx.stroke(); } // HPバーの左に属性色の小さい玉
+    if(e.weakX!=null){ ctx.fillStyle='#fff59d'; ctx.beginPath(); ctx.arc(e.x+e.weakX,e.y-(e.weakY||0),(e.weakSize||20)/2,0,Math.PI*2); ctx.fill(); ctx.strokeStyle='#f9a825'; ctx.lineWidth=2; ctx.stroke(); } // 弱点
     ctx.fillStyle='red'; ctx.font='bold 20px sans-serif'; ctx.textAlign='center';
     ctx.fillText(String(e.countdown??e.attackTurn??2), e.x, e.y+7); }
-  document.getElementById('bossbar').style.width=(Math.max(0,Math.min(1,enemies[0].hp/enemies[0].maxHp))*100)+'%';
+  if(boss) document.getElementById('bossbar').style.width=(Math.max(0,Math.min(1,boss.hp/boss.maxHp))*100)+'%';
   { const q=quests&&quests.find(q=>String(q.id)===String(currentQuestId));
     document.getElementById('stageLabel').textContent=(q?('ID '+q.id+' '+(q.name||'')):'')+(stages?('　STAGE '+(stageIndex+1)+' / '+stages.length):''); }
   if(stageBannerT>0){ stageBannerT--; ctx.fillStyle='rgba(0,0,0,0.45)'; ctx.fillRect(0,H/2-34,W,68); ctx.fillStyle='#ffd740'; ctx.font='bold 30px sans-serif'; ctx.textAlign='center'; ctx.fillText('STAGE '+(stageIndex+1),W/2,H/2+10); }
@@ -312,6 +316,7 @@ function step(){
     if(ef.type==='heal'){ ctx.fillStyle='#81c784'; ctx.font='bold 16px sans-serif'; ctx.textAlign='center'; ctx.fillText('+'+ef.dmg.toLocaleString(),ef.x,ef.y-(50-ef.t)*0.4); ef.t--; continue; }
     if(ef.type==='damage'){ ctx.textAlign='center'; if(ef.crit){ ctx.fillStyle='#ffd740'; ctx.font='bold 22px sans-serif'; ctx.fillText(ef.dmg.toLocaleString(),ef.x,ef.y); ctx.font='bold 13px sans-serif'; ctx.fillText('CRITICAL!',ef.x,ef.y-20); } else { ctx.fillStyle='#fff'; ctx.font='bold 16px sans-serif'; ctx.fillText(ef.dmg.toLocaleString(),ef.x,ef.y); } continue; }
     if(ef.type==='deathburst'){ const pr=1-ef.t/24; ctx.strokeStyle=ef.color||'#fff'; ctx.globalAlpha=ef.t/24; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(ef.x,ef.y,ef.r*(0.8+pr*0.9),0,Math.PI*2); ctx.stroke(); ctx.globalAlpha=1; ef.t--; continue; }
+    if(ef.type==='weak'){ ctx.fillStyle='rgba(255,235,59,'+Math.min(1,ef.t/20)+')'; ctx.font='bold 16px sans-serif'; ctx.textAlign='center'; ctx.fillText('弱点!',ef.x,ef.y); ef.t--; continue; }
     if(ef.type==='critburst'){ const pr=1-ef.t/30; ctx.strokeStyle='rgba(255,215,64,'+(ef.t/30)+')'; ctx.lineWidth=4; ctx.beginPath(); ctx.arc(ef.x,ef.y,ef.r+pr*40,0,Math.PI*2); ctx.stroke(); ctx.strokeStyle='rgba(255,255,255,'+(ef.t/30)+')'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(ef.x,ef.y,ef.r*0.6+pr*25,0,Math.PI*2); ctx.stroke(); ef.t--; continue; }
     const pr=1-ef.t/60, px=ef.x+(ef.tx-ef.x)*pr, py=ef.y+(ef.ty-ef.y)*pr;
     if(ef.type==='レーザー'){ ctx.strokeStyle='rgba(255,50,50,'+(ef.t/60)+')'; ctx.lineWidth=ef.laserW??(CONFIG.laserWidth??20); ctx.beginPath(); ctx.moveTo(ef.x,ef.y); const dx=ef.tx-ef.x,dy=ef.ty-ef.y,dl=Math.hypot(dx,dy)||1; ctx.lineTo(ef.x+dx/dl*600,ef.y+dy/dl*600); ctx.stroke(); }
@@ -409,7 +414,10 @@ fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrEL
          attack:r[6]||5000, attackType:r[7], attackTurn:r[8]||2, waitTurn:r[9]||r[8]||2, countdown:r[8]||2,
         stage:(typeof r[10]==='number'&&r[10]>=1)?Math.floor(r[10]):1, // K列「ステージ」。空欄は1
         questId:(r[12]!=null&&r[12]!=='')?r[12]:1, // M列「クエストID」（L列は備考）。空欄は1
-        attr:r[5]||null // F列「属性」
+        attr:r[5]||null, // F列「属性」
+        isBoss:String(r[0]).includes('ボス'), // A列の名前でボス／ザコ判別
+        weakX:typeof r[13]==='number'?r[13]:null, weakY:typeof r[14]==='number'?r[14]:null, // N/O列 弱点の位置（敵中心から、右・上がプラス）
+        weakSize:typeof r[15]==='number'?r[15]:20, weakRate:typeof r[16]==='number'?r[16]:2 // P列 弱点サイズ（直径）、Q列 弱点倍率
       }));
       if(list.length){
         // クエスト情報表（シート上部）とクエストIDでリンク
@@ -424,7 +432,7 @@ fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrEL
           const qlist=list.filter(e=>e.questId===id);
           const stageNums=[...new Set(qlist.map(e=>e.stage))].sort((a,b)=>a-b);
           const qstages=stageNums.map(n=>qlist.filter(e=>e.stage===n));
-          qstages.forEach(g=>g.forEach((e,i)=>{ e.color=i===0?'#455a64':'#fb8c00'; })); // ボスは黒っぽく、ザコはオレンジ（属性はHPバー左の小さい玉で表示）
+          qstages.forEach(g=>g.forEach(e=>{ e.color=e.isBoss?'#455a64':'#fb8c00'; })); // ボスは黒っぽく、ザコはオレンジ（属性はHPバー左の小さい玉で表示）
           const info=questInfo[id]||{}; return { id, name:info.name||null, info, stages:qstages };
         });
         questReady=true;
