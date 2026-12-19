@@ -66,12 +66,18 @@ function hitBoss(x, y, prevX, prevY) {
     }
   }
   if(bestD>=MYHIT) return null;
-  // 入ってきた方向の面を法線にする（上から当たれば上へ跳ねる）※元の方式
+  // 当たったセルの面を法線にする（横の面に当たれば横へ跳ねる。薄く縦に入ったときのイレバン防止）
   if(REFLECT_MODE==='radial' || prevX==null){
     const dx=best.x-best.enemy.x, dy=best.y-best.enemy.y, d=Math.hypot(dx,dy)||1;
     best.normal={x:dx/d,y:dy/d};
-  } else if(Math.abs(y-prevY)>=Math.abs(x-prevX)) best.normal={x:0,y:y>prevY?-1:1};
-  else best.normal={x:x>prevX?-1:1,y:0};
+  } else {
+    const c=best.cell, sx=x-best.x, sy=y-best.y;
+    const rx=best.x-best.enemy.x, ry=best.y-best.enemy.y;
+    if(Math.abs(rx)>Math.abs(ry)){ const d=Math.hypot(rx,ry)||1; best.normal={x:rx/d,y:ry/d}; } // 横から薄く当たったときは放射方向（イレバン防止）
+    else if(sy!==0) best.normal={x:0,y:Math.sign(sy)}; // 上下の面
+    else if(Math.abs(y-prevY)>=Math.abs(x-prevX)) best.normal={x:0,y:y>prevY?-1:1}; // セル内に入った場合は入ってきた方向
+    else best.normal={x:x>prevX?-1:1,y:0};
+  }
   return best;
 }
 const CONFIG = { initialSpeedRate: 1, decelerationRate: 0.99, enemyHitDecelerationRate: 0.8, stopSpeed: 0.3, ballDiameter: 30, attack: 38076, attrRate: 2.9998 };
