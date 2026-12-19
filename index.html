@@ -157,7 +157,16 @@ function update(){
     else { pendingClear=true; clearTurn=turn; } } // 全敵を倒した瞬間のターンを記録。消滅遅延の間にボールが止まってもターンが進まない
   if(pendingNextStage && !ball.moving && enemies.every(e=>e.gone)){
     stageIndex++; enemies.length=0; enemies.push(...stages[stageIndex]); boss=enemies.find(e=>e.isBoss)||enemies[0]; buildBossCells(); rollWeak();
-    allies.forEach(a=>{ a.vx=0; a.vy=0; a.moving=false; }); // 配置は前ステージ突破時のまま
+    allies.forEach(a=>{ a.vx=0; a.vy=0; a.moving=false;
+      // 配置は前ステージ突破時のまま。ただし次のステージの敵と重なって湧いた味方だけ、重ならない一番近い場所へ寄せる
+      const hit=enemies.filter(e=>Math.hypot(a.x-e.x,a.y-e.y)<e.r+R);
+      if(hit.length){ let best=null, bd=Infinity;
+        for(const e of hit) for(let i=0;i<720;i++){ const th=i/720*Math.PI*2;
+          const x=e.x+Math.cos(th)*(e.r+R+1), y=e.y+Math.sin(th)*(e.r+R+1);
+          if(x<R||x>W-R||y<R||y>H-R) continue;
+          if(enemies.some(o=>Math.hypot(x-o.x,y-o.y)<o.r+R)) continue;
+          const d=Math.hypot(x-a.x,y-a.y); if(d<bd-1e-9){ bd=d; best={x,y}; } }
+        if(best){ a.x=best.x; a.y=best.y; } } });
     ball=allies[allyIndex]; heart=null; effects=[]; hitLog=[]; pendingNextStage=false; stageBannerT=90; heartTurnStart(); }
   if(pendingClear && !cleared && !ball.moving && enemies.every(e=>e.gone)){ cleared=true; heart=null; }
   if(bossShake.t>0){ bossShake.t--; const e=bossShake.enemy; const rs=CONFIG.hitbackReturnSpeed??0.3; let nx=e.x+(e.homeX-e.x)*rs, ny=e.y+(e.homeY-e.y)*rs; if(bossShake.t===0){nx=e.homeX;ny=e.homeY;} moveEnemy(e,nx,ny); }
