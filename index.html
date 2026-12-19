@@ -278,7 +278,10 @@ function step(){
     ctx.fillStyle={'火':'#ef5350','水':'#42a5f5','木':'#66bb6a','光':'#ffee58','闇':'#ab47bc'}[e.attr]||'#9e9e9e';
     ctx.beginPath(); ctx.arc(e.x-e.r-8,e.y+e.r+6.5,5,0,Math.PI*2); ctx.fill();
     ctx.strokeStyle='rgba(255,255,255,0.7)'; ctx.lineWidth=1; ctx.stroke(); } // HPバーの左に属性色の小さい玉
-    { const wp=weakPos(e); if(wp){ ctx.fillStyle='#fff59d'; ctx.beginPath(); ctx.arc(wp.x,wp.y,(e.weakSize||20)/2,0,Math.PI*2); ctx.fill(); ctx.strokeStyle='#f9a825'; ctx.lineWidth=2; ctx.stroke(); } } // 弱点（縁から5pxでっぱる）
+    { const wp=weakPos(e); if(wp){ const wr=(e.weakSize||20)/2, ang=performance.now()/250; // 弱点は黄色い三角形でずっと回転
+      ctx.fillStyle='#ffeb3b'; ctx.strokeStyle='#f9a825'; ctx.lineWidth=2; ctx.beginPath();
+      for(let k=0;k<3;k++){ const a=ang+k*Math.PI*2/3, px=wp.x+Math.cos(a)*wr, py=wp.y+Math.sin(a)*wr; if(k===0)ctx.moveTo(px,py); else ctx.lineTo(px,py); }
+      ctx.closePath(); ctx.fill(); ctx.stroke(); } }
     ctx.fillStyle='red'; ctx.font='bold 20px sans-serif'; ctx.textAlign='center';
     ctx.fillText(String(e.countdown??e.attackTurn??2), e.x, e.y+7); }
   if(boss) document.getElementById('bossbar').style.width=(Math.max(0,Math.min(1,boss.hp/boss.maxHp))*100)+'%';
