@@ -317,16 +317,16 @@ function step(){
     let gx=ball.x, gy=ball.y, vx=(ball.x-drag.x)/7, vy=(ball.y-drag.y)/7;
     const sp=Math.hypot(vx,vy)||1; vx=vx/sp; vy=vy/sp;
     ctx.strokeStyle='#fff'; ctx.lineWidth=2; ctx.setLineDash([4,4]); ctx.beginPath(); ctx.moveTo(gx,gy);
-    let reflected=false; const guideSkip=new Set();
+    let reflected=0; const guideSkip=new Set(); // ガイドは5回反射まで
     for(let i=0;i<1800;i++){
       gx+=vx; gy+=vy;
-      if(gx<R||gx>W-R){ gx=Math.max(R,Math.min(W-R,gx)); ctx.lineTo(gx,gy); if(reflected)break; vx*=-1; reflected=true; }
-      if(gy<R||gy>H-R){ gy=Math.max(R,Math.min(H-R,gy)); ctx.lineTo(gx,gy); if(reflected)break; vy*=-1; reflected=true; }
+      if(gx<R||gx>W-R){ gx=Math.max(R,Math.min(W-R,gx)); ctx.lineTo(gx,gy); if(reflected>=5)break; vx*=-1; reflected++; }
+      if(gy<R||gy>H-R){ gy=Math.max(R,Math.min(H-R,gy)); ctx.lineTo(gx,gy); if(reflected>=5)break; vy*=-1; reflected++; }
       const contact=ball.penetrate?null:hitBoss(gx,gy,gx-vx,gy-vy,guideSkip); // 貫通キャラのガイドは敵で折れない
       if(contact){
         const dot=vx*contact.normal.x+vy*contact.normal.y;
         if(dot<0){ vx-=2*dot*contact.normal.x; vy-=2*dot*contact.normal.y; }
-        reflected=true; ctx.lineTo(gx,gy); gx+=vx*2; gy+=vy*2;
+        reflected++; ctx.lineTo(gx,gy); gx+=vx*2; gy+=vy*2; if(reflected>5)break;
         for(const c of contact.enemy.cells) if(Math.hypot(c.x-contact.x,c.y-contact.y)<=MYHIT) guideSkip.add(c); // ガイドで触れた地点の周辺セルはガイド判定から消す
       }
     }
