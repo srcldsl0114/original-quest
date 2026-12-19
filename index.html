@@ -316,7 +316,7 @@ function step(){
     const _v0=-0.00015*_spd*_spd+0.201*_spd+(CONFIG.initialSpeed??18.5);
     let gx=ball.x, gy=ball.y, vx=(ball.x-drag.x)/_gd*_v0, vy=(ball.y-drag.y)/_gd*_v0;
     ctx.strokeStyle='#fff'; ctx.lineWidth=2; ctx.setLineDash([4,4]); ctx.beginPath(); ctx.moveTo(gx,gy);
-    let reflected=0;
+    let reflected=0; const guideHitEnemies=new Set();
     for(let frame=0;frame<600 && reflected<5;frame++){
       const steps=Math.max(1,Math.ceil(Math.hypot(vx,vy)));
       for(let i=0;i<steps;i++){
@@ -325,14 +325,14 @@ function step(){
         if(gx>W-R){gx=W-R;vx=-Math.abs(vx);reflected++;ctx.lineTo(gx,gy);}
         if(gy<R){gy=R;vy=Math.abs(vy);reflected++;ctx.lineTo(gx,gy);}
         if(gy>H-R){gy=H-R;vy=-Math.abs(vy);reflected++;ctx.lineTo(gx,gy);}
-        const contact=ball.penetrate?null:hitBoss(gx,gy,px,py);
+        const contact=ball.penetrate?null:hitBoss(gx,gy,px,py,null,guideHitEnemies);
         if(contact && vx*contact.normal.x+vy*contact.normal.y<0){
           const dot=vx*contact.normal.x+vy*contact.normal.y;
           vx-=2*dot*contact.normal.x; vy-=2*dot*contact.normal.y;
           const e=contact.enemy; let rx=gx-e.x, ry=gy-e.y, rd=Math.hypot(rx,ry)||1; rx/=rd; ry/=rd;
           const rdot=vx*rx+vy*ry; if(rdot<0){ vx-=rdot*rx; vy-=rdot*ry; }
           vx*=CONFIG.enemyHitDecelerationRate; vy*=CONFIG.enemyHitDecelerationRate;
-          gx=px; gy=py; reflected++; ctx.lineTo(gx,gy); break;
+          gx=px; gy=py; reflected++; ctx.lineTo(gx,gy); guideHitEnemies.add(e); break;
         }
       }
       vx*=CONFIG.decelerationRate; vy*=CONFIG.decelerationRate;
