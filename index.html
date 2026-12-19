@@ -381,7 +381,7 @@ fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrEL
     const start=rows.findIndex(r=>r[0]==='名前');
     if(start>=0){
       const list=rows.slice(start+1).filter(r=>r[0]&&typeof r[1]==='number').map(r=>({
-        name:r[0], r:r[1]/2, x:r[2], y:r[3], hp:r[4], maxHp:r[4], attack:r[8]||5000, attackType:r[9], attackTurn:r[10]||2, waitTurn:r[11]||r[10]||2, countdown:r[10]||2,
+        name:r[0], r:r[1]/2, x:(typeof r[2]==='number'?r[2]+W/2:W/2), y:(typeof r[3]==='number'?r[3]+H/2:H/2), hp:r[4], // シートのX/Yは画面中心が原点（右・下がプラス、x:-200〜200, y:-225〜225） maxHp:r[4], attack:r[8]||5000, attackType:r[9], attackTurn:r[10]||2, waitTurn:r[11]||r[10]||2, countdown:r[10]||2,
         stage:(typeof r[12]==='number'&&r[12]>=1)?Math.floor(r[12]):1, // M列「ステージ」。空欄は1
         questId:(r[13]!=null&&r[13]!=='')?r[13]:1, // N列「クエストID」。空欄は1
         questName:r[14]||null, // O列「クエスト名」（任意）
