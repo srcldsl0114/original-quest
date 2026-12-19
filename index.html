@@ -11,12 +11,14 @@
 </head>
 <body>
 <div style="width:400px;height:12px;background:#333"><div id="bossbar" style="height:100%;background:#66bb6a;width:100%"></div></div>
-<div id="stageLabel" style="width:400px;max-width:96vw;text-align:left;font-weight:bold;font-size:14px;min-height:18px"></div>
+<div style="width:400px;max-width:96vw;display:flex;align-items:center;gap:10px">
+<button id="questBtn" style="display:none;padding:6px 14px;font-size:14px">クエスト選択</button>
+<div id="stageLabel" style="text-align:left;font-weight:bold;font-size:14px;min-height:18px"></div>
+</div>
 <div style="position:relative;width:400px;max-width:96vw">
 <canvas id="game" width="400" height="450" style="width:100%"></canvas>
 <div id="questSelect" style="display:none;position:absolute;inset:0;background:rgba(0,0,0,0.75);flex-direction:column;justify-content:center;align-items:center;gap:10px"></div>
 </div>
-<button id="questBtn" style="display:none;padding:6px 14px;font-size:14px">クエスト選択</button>
 <div style="width:400px;height:12px;background:#333"><div id="mybar" style="height:100%;background:#42a5f5;width:100%"></div></div><span id="myhpnum" style="float:right"></span>
 <script>
 const cv = document.getElementById('game'), ctx = cv.getContext('2d');
