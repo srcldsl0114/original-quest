@@ -331,17 +331,12 @@ fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrEL
   .then(r => r.text()).then(t => {
     const json = JSON.parse(t.substring(t.indexOf('{'), t.lastIndexOf('}')+1));
     const map = {};
-    json.table.rows.forEach(row => { if(row.c[0] && row.c[1]){ const v=row.c[1].v ?? (row.c[1].f!=null?parseFloat(row.c[1].f):null); if(v!=null && !Number.isNaN(v)) map[row.c[0].v]=v; } }); // 文字列として入った数値も拾う
-    if(map['初速倍率']!=null) CONFIG.initialSpeedRate = map['初速倍率'];
+    json.table.rows.forEach(row => { for(let c=0;c+1<(row.c||[]).length;c+=2){ const k=row.c[c], cell=row.c[c+1]; if(k && cell && typeof k.v==='string'){ const v=typeof cell.v==='number'?cell.v:(cell.f!=null?parseFloat(cell.f):null); if(v!=null && !Number.isNaN(v)) map[k.v]=v; } } }); // 仕様設定はジャンルごとに列ペア（A-B,C-D,E-F,G-H,I-J,K-L）。文字列数値も拾う
     if(map['減速率']!=null) CONFIG.decelerationRate = map['減速率'];
     if(map['停止速度']!=null) CONFIG.stopSpeed = map['停止速度'];
     if(map['攻撃力']!=null) CONFIG.attack = map['攻撃力'];
     if(map['属性効果倍率']!=null) CONFIG.attrRate = map['属性効果倍率'];
     if(map['敵接触時の減速率']!=null) CONFIG.enemyHitDecelerationRate = map['敵接触時の減速率'];
-    if(map['ボスサイズ（直径）']!=null) boss.r = map['ボスサイズ（直径）']/2;
-    if(map['ボスX座標']!=null) boss.x = map['ボスX座標'];
-    if(map['ボスY座標']!=null) boss.y = map['ボスY座標'];
-    if(map['ボスHP']!=null){ boss.hp = map['ボスHP']; boss.maxHp = map['ボスHP']; }
     if(map['初速']!=null) CONFIG.initialSpeed = map['初速'];
     if(map['移動距離']!=null) CONFIG.moveDistance = map['移動距離'];
     if(map['爆発範囲倍率']!=null) CONFIG.explosionRate = map['爆発範囲倍率'];
