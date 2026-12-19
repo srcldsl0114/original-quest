@@ -32,6 +32,12 @@ const enemies = [
 let boss = enemies[0];
 // ボスの判定は円ではなく、四角形を集めて円に似せた形
 let CELL = 3, MYHIT = 3, REFLECT_MODE = 'face', bossCells = []; // 全敵の判定セル（enemy参照付き）
+function weakPos(e){ // 弱点は敵の縁から5pxでっぱる位置に自動配置
+  if(!e.weakDir) return null;
+  const d=e.r+(e.weakSize||20)/2-5;
+  const dir={'上':[0,-1],'下':[0,1],'左':[-1,0],'右':[1,0]}[e.weakDir];
+  return {x:e.x+dir[0]*d, y:e.y+dir[1]*d};
+}
 function buildBossCells() {
   bossCells = [];
   for (const e of enemies) {
@@ -194,9 +200,10 @@ function update(){
         if(wallGap<=(CONFIG.kankanGapMax??45) && (sameHits.length>=(CONFIG.kankanHits??3) || (contact.enemy.kankanUntil!=null && physFrame<=contact.enemy.kankanUntil)))
           contact.enemy.kankanUntil=physFrame+(CONFIG.kankanWindow??5); // カンカン中は同じ敵へのヒットで持続を延長
         const crit=Math.random()<(CONFIG.critRate??0.05);
-        const weakHit=contact.enemy.weakX!=null && Math.hypot(ball.x-(contact.enemy.x+contact.enemy.weakX), ball.y-(contact.enemy.y-(contact.enemy.weakY||0)))<R+(contact.enemy.weakSize||20)/2;
+        const wp=weakPos(contact.enemy);
+        const weakHit=wp && Math.hypot(ball.x-wp.x, ball.y-wp.y)<R+(contact.enemy.weakSize||20)/2;
         const dmg=Math.round((ball.attack||CONFIG.attack)*CONFIG.attrRate*(crit?(CONFIG.critMultiplier??7.5):1)*(weakHit?(contact.enemy.weakRate||2):1));
-        if(weakHit) effects.push({x:contact.enemy.x+contact.enemy.weakX,y:contact.enemy.y-(contact.enemy.weakY||0)-16,t:40,type:'weak'});
+        if(weakHit) effects.push({x:wp.x,y:wp.y-16,t:40,type:'weak'});
         contact.enemy.hp=Math.max(0,contact.enemy.hp-dmg); contact.enemy.turnDmg=(contact.enemy.turnDmg||0)+dmg; effects=effects.filter(ef=>!(ef.type==='damage'&&ef.enemy===contact.enemy)); effects.push({x:contact.enemy.x,y:contact.enemy.y-contact.enemy.r-10,t:9999,dmg:contact.enemy.turnDmg,type:'damage',enemy:contact.enemy,crit:crit});
         hitstop=(CONFIG.enemyHitHitstop??2)+(crit?(CONFIG.critHitstop??6):0); // 硬直は足し算: 敵ヒット分＋クリティカル分
         if(crit){ effects.push({x:contact.enemy.x,y:contact.enemy.y,t:30,type:'critburst',r:contact.enemy.r}); } }
@@ -271,7 +278,7 @@ function step(){
     ctx.fillStyle={'火':'#ef5350','水':'#42a5f5','木':'#66bb6a','光':'#ffee58','闇':'#ab47bc'}[e.attr]||'#9e9e9e';
     ctx.beginPath(); ctx.arc(e.x-e.r-8,e.y+e.r+6.5,5,0,Math.PI*2); ctx.fill();
     ctx.strokeStyle='rgba(255,255,255,0.7)'; ctx.lineWidth=1; ctx.stroke(); } // HPバーの左に属性色の小さい玉
-    if(e.weakX!=null){ ctx.fillStyle='#fff59d'; ctx.beginPath(); ctx.arc(e.x+e.weakX,e.y-(e.weakY||0),(e.weakSize||20)/2,0,Math.PI*2); ctx.fill(); ctx.strokeStyle='#f9a825'; ctx.lineWidth=2; ctx.stroke(); } // 弱点
+    { const wp=weakPos(e); if(wp){ ctx.fillStyle='#fff59d'; ctx.beginPath(); ctx.arc(wp.x,wp.y,(e.weakSize||20)/2,0,Math.PI*2); ctx.fill(); ctx.strokeStyle='#f9a825'; ctx.lineWidth=2; ctx.stroke(); } } // 弱点（縁から5pxでっぱる）
     ctx.fillStyle='red'; ctx.font='bold 20px sans-serif'; ctx.textAlign='center';
     ctx.fillText(String(e.countdown??e.attackTurn??2), e.x, e.y+7); }
   if(boss) document.getElementById('bossbar').style.width=(Math.max(0,Math.min(1,boss.hp/boss.maxHp))*100)+'%';
@@ -416,8 +423,8 @@ fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrEL
         questId:(r[12]!=null&&r[12]!=='')?r[12]:1, // M列「クエストID」（L列は備考）。空欄は1
         attr:r[5]||null, // F列「属性」
         isBoss:String(r[0]).includes('ボス'), // A列の名前でボス／ザコ判別
-        weakX:typeof r[13]==='number'?r[13]:null, weakY:typeof r[14]==='number'?r[14]:null, // N/O列 弱点の位置（敵中心から、右・上がプラス）
-        weakSize:typeof r[15]==='number'?r[15]:20, weakRate:typeof r[16]==='number'?r[16]:2 // P列 弱点サイズ（直径）、Q列 弱点倍率
+        weakDir:['上','下','左','右'].includes(r[13])?r[13]:null, // N列「弱点位置」上下左右。空欄は弱点なし
+        weakSize:typeof r[14]==='number'?r[14]:20, weakRate:typeof r[15]==='number'?r[15]:2 // O列 弱点サイズ（直径）、P列 弱点倍率
       }));
       if(list.length){
         // クエスト情報表（シート上部）とクエストIDでリンク
