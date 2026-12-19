@@ -226,8 +226,9 @@ function update(){
         // 面反射後も敵中心へ向かってたら、その成分だけ消して滑らせる（頭上を滑って沈み込むすり抜け防止）
         { const e=contact.enemy; let rx=ball.x-e.x, ry=ball.y-e.y, rd=Math.hypot(rx,ry)||1; rx/=rd; ry/=rd;
           const rdot=ball.vx*rx+ball.vy*ry;
-          if(rdot<0){ const sp0=Math.hypot(ball.vx,ball.vy); ball.vx-=rdot*rx; ball.vy-=rdot*ry;
-            const sp1=Math.hypot(ball.vx,ball.vy); if(sp1>0.01){ ball.vx*=sp0/sp1; ball.vy*=sp0/sp1; } } } // 速度の大きさは保つ（薄く当たったときに急に止まる現象の防止）
+          if(rdot<0){ const sp0=Math.hypot(ball.vx,ball.vy); const tx=ball.vx-rdot*rx, ty=ball.vy-rdot*ry;
+            if(Math.hypot(tx,ty)<sp0*0.5){ ball.vx-=2*rdot*rx; ball.vy-=2*rdot*ry; } // 薄すぎる入射は面で跳ね返す（急停止も加速もしない）
+            else { ball.vx=tx; ball.vy=ty; } } }
         { const decel=(contact.enemy.hp>0 && contact.enemy.kankanUntil!=null && physFrame<=contact.enemy.kankanUntil) ? (CONFIG.kankanDecelerationRate??0.97) : CONFIG.enemyHitDecelerationRate;
           ball.vx*=decel; ball.vy*=decel; } // カンカン中は減速が緩む（シート「カンカン減速率」）
         ball.x=prevX; ball.y=prevY;
