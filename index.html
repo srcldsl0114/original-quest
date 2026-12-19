@@ -320,8 +320,8 @@ function step(){
     let reflected=false;
     for(let i=0;i<1800;i++){
       gx+=vx; gy+=vy;
-      if(gx<R||gx>W-R){ if(reflected)break; vx*=-1; gx=Math.max(R,Math.min(W-R,gx)); reflected=true; ctx.lineTo(gx,gy); }
-      if(gy<R||gy>H-R){ if(reflected)break; vy*=-1; gy=Math.max(R,Math.min(H-R,gy)); reflected=true; ctx.lineTo(gx,gy); }
+      if(gx<R||gx>W-R){ gx=Math.max(R,Math.min(W-R,gx)); ctx.lineTo(gx,gy); if(reflected)break; vx*=-1; reflected=true; }
+      if(gy<R||gy>H-R){ gy=Math.max(R,Math.min(H-R,gy)); ctx.lineTo(gx,gy); if(reflected)break; vy*=-1; reflected=true; }
       const contact=ball.penetrate?null:hitBoss(gx,gy,gx-vx,gy-vy); // 貫通キャラのガイドは敵で折れない
       if(contact){
         if(reflected)break;
