@@ -327,11 +327,11 @@ function step(){
 }
 step();
 // スプレッドシート「キャラ設定」から値を読む（リンク共有が必要）
-fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrELoifC0JwSbs/gviz/tq?tqx=out:json&sheet=' + encodeURIComponent('キャラ設定'))
+fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrELoifC0JwSbs/gviz/tq?tqx=out:json&headers=0&range=A10:F40&sheet=' + encodeURIComponent('キャラ設定'))
   .then(r => r.text()).then(t => {
     const json = JSON.parse(t.substring(t.indexOf('{'), t.lastIndexOf('}')+1));
     const map = {};
-    json.table.rows.forEach(row => { for(let c=0;c+1<(row.c||[]).length;c+=2){ const k=row.c[c], cell=row.c[c+1]; if(k && cell && typeof k.v==='string'){ const v=typeof cell.v==='number'?cell.v:(cell.f!=null?parseFloat(cell.f):null); if(v!=null && !Number.isNaN(v)) map[k.v]=v; } } }); // 仕様設定はジャンルごとに列ペア（A-B,C-D,E-F,G-H,I-J,K-L）。文字列数値も拾う
+    json.table.rows.forEach(row => { for(let c=0;c+1<(row.c||[]).length;c+=2){ const k=row.c[c], cell=row.c[c+1]; if(k && cell && typeof k.v==='string'){ const v=typeof cell.v==='number'?cell.v:(cell.f!=null?parseFloat(cell.f):null); if(v!=null && !Number.isNaN(v)) map[k.v]=v; } } }); // 仕様設定は10行目からジャンルごとに列ペア（A-B基本,C-D攻撃,E-Fハート）
     if(map['減速率']!=null) CONFIG.decelerationRate = map['減速率'];
     if(map['停止速度']!=null) CONFIG.stopSpeed = map['停止速度'];
     if(map['攻撃力']!=null) CONFIG.attack = map['攻撃力'];
@@ -374,6 +374,10 @@ fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrEL
     if(map['レーザー太さ']!=null) CONFIG.laserWidth = map['レーザー太さ']; // 敵レーザーの基本太さ(px)。直径50の敵でこの太さ、敵の直径に比例。既定20
     if(heart){ const s=HEART_SIZES.find(s=>s.label===heart.size); if(s) heart.r=s.r; }
     if(!heart) heartTurnStart(); // シート読み込み後に出現率で判定し直す（読み込み前は既定値で判定してしまうため）
+  }).catch(()=>{});
+fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrELoifC0JwSbs/gviz/tq?tqx=out:json&sheet=' + encodeURIComponent('キャラ設定'))
+  .then(r => r.text()).then(t => {
+    const json = JSON.parse(t.substring(t.indexOf('{'), t.lastIndexOf('}')+1));
     // 味方はシートの行数ぶん（キャラ追加可。仕様設定は10行目から）
     const allyRows=[]; for(const row of json.table.rows){ if(row.c[4] && typeof row.c[4].v==='number') allyRows.push(row); else if(allyRows.length) break; }
     if(allyRows.length){
