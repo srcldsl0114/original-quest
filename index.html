@@ -11,7 +11,11 @@
 </head>
 <body>
 <div style="width:400px;height:12px;background:#333"><div id="bossbar" style="height:100%;background:#66bb6a;width:100%"></div></div>
-<canvas id="game" width="400" height="450"></canvas>
+<div style="position:relative;width:400px;max-width:96vw">
+<canvas id="game" width="400" height="450" style="width:100%"></canvas>
+<div id="questSelect" style="display:none;position:absolute;inset:0;background:rgba(0,0,0,0.75);flex-direction:column;justify-content:center;align-items:center;gap:10px"></div>
+</div>
+<button id="questBtn" style="display:none;padding:6px 14px;font-size:14px">クエスト選択</button>
 <div style="width:400px;height:12px;background:#333"><div id="mybar" style="height:100%;background:#42a5f5;width:100%"></div></div><span id="myhpnum" style="float:right"></span>
 <script>
 const cv = document.getElementById('game'), ctx = cv.getContext('2d');
@@ -75,7 +79,34 @@ let ball = allies[0];
 let effects = [];
 let myHp = 400000, myMaxHp = 400000, turn = 1;
 let questReady=false, cleared=false, clearTurn=0, pendingClear=false, gameOver=false;
-let stages=null, stageIndex=0, pendingNextStage=false, stageBannerT=0; // マップ（ステージ）: シート敵配置のM列「ステージ」でグループ分け。全滅したら次のマップへ // クエスト読込完了後に全敵消滅でクリア判定。pendingClear=全敵HP0の瞬間に記録（消滅演出中にターンが進んでクリアターン数がずれるのを防ぐ）
+let stages=null, stageIndex=0, pendingNextStage=false, stageBannerT=0; // マップ（ステージ）: シート敵配置のM列「ステージ」でグループ分け。全滅したら次のマップへ
+let quests=null, currentQuestId=null, selectingQuest=false; // クエスト: N列「クエストID」でグループ分け、O列「クエスト名」は表示名
+function startQuest(id){
+  const q=quests && quests.find(q=>String(q.id)===String(id)); if(!q) return;
+  currentQuestId=q.id; stages=q.stages; stageIndex=0;
+  enemies.length=0; enemies.push(...stages[0]); boss=enemies[0]; buildBossCells();
+  allies.forEach((a,i)=>{ a.x=80+i*80; a.y=H-60; a.vx=0; a.vy=0; a.moving=false; a.hp=a.maxHp; });
+  for(const a of allies) for(const e of enemies){ if(Math.hypot(a.x-e.x,a.y-e.y)<e.r+R){ a.y=Math.min(H-R,e.y+e.r+R+4); } }
+  myHp=allies.reduce((s,a)=>s+(a.hp||0),0); myMaxHp=allies.reduce((s,a)=>s+(a.maxHp||0),0);
+  document.getElementById('mybar').style.width='100%'; document.getElementById('myhpnum').textContent=myHp.toLocaleString();
+  turn=1; allyIndex=0; ball=allies[0]; heart=null; effects=[]; hitLog=[]; hitstop=0;
+  cleared=false; pendingClear=false; pendingNextStage=false; gameOver=false; stageBannerT=90; selectingQuest=false;
+  document.getElementById('questSelect').style.display='none';
+  heartTurnStart();
+}
+function showQuestSelect(){
+  if(!quests || quests.length<2) return;
+  selectingQuest=true;
+  const box=document.getElementById('questSelect'); box.innerHTML='';
+  const title=document.createElement('div'); title.textContent='クエスト選択'; title.style.cssText='color:#fff;font-weight:bold;font-size:20px'; box.appendChild(title);
+  for(const q of quests){
+    const b=document.createElement('button');
+    b.textContent='ID '+q.id+'：'+(q.name||'クエスト'+q.id)+'（'+q.stages.length+'マップ）';
+    b.style.cssText='padding:10px 18px;font-size:16px;min-width:240px';
+    b.onclick=()=>startQuest(q.id); box.appendChild(b);
+  }
+  box.style.display='flex';
+} // クエスト読込完了後に全敵消滅でクリア判定。pendingClear=全敵HP0の瞬間に記録（消滅演出中にターンが進んでクリアターン数がずれるのを防ぐ）
 let drag = null, hitCooldown = 0, hitback = 0, bossShake = {x:0,y:0,t:0}, recentHits = [], hitstop = 0;
 let physFrame = 0, hitLog = [], timeAcc = 0; // カンカン判定用: 硬直を除いた物理フレームと直近ヒット履歴
 let heart = null; const HEART_SIZES=[{label:'小',r:13},{label:'中',r:19},{label:'大',r:26}]; // サイズはシート「ハート小サイズ」等で変更可
@@ -92,7 +123,7 @@ function heartTurnStart(){ // ターン開始時: 無ければ出現率で湧く
       if(i<2){ heart.size=HEART_SIZES[i+1].label; heart.r=HEART_SIZES[i+1].r; } } } }
 heartTurnStart();
 function pos(e){ const r=cv.getBoundingClientRect(); return { x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height }; }
-cv.addEventListener('pointerdown', e => { if(cleared||gameOver){ location.reload(); return; } if(pendingClear||pendingNextStage) return; const p=pos(e); if(!ball.moving && effects.length===0) drag={x:ball.x,y:ball.y,startX:p.x,startY:p.y}; });
+cv.addEventListener('pointerdown', e => { if(cleared||gameOver){ location.reload(); return; } if(pendingClear||pendingNextStage||selectingQuest) return; const p=pos(e); if(!ball.moving && effects.length===0) drag={x:ball.x,y:ball.y,startX:p.x,startY:p.y}; });
 cv.addEventListener('pointermove', e => { if(drag){ const p=pos(e); drag.x=ball.x+(p.x-drag.startX); drag.y=ball.y+(p.y-drag.startY); } });
 cv.addEventListener('pointerup', () => {
   if(!drag) return;
@@ -343,13 +374,26 @@ fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrEL
     if(start>=0){
       const list=rows.slice(start+1).filter(r=>r[0]&&typeof r[1]==='number').map(r=>({
         name:r[0], r:r[1]/2, x:r[2], y:r[3], hp:r[4], maxHp:r[4], attack:r[8]||5000, attackType:r[9], attackTurn:r[10]||2, waitTurn:r[11]||r[10]||2, countdown:r[10]||2,
-        stage:(typeof r[12]==='number'&&r[12]>=1)?Math.floor(r[12]):1 // M列「ステージ」。空欄は1
+        stage:(typeof r[12]==='number'&&r[12]>=1)?Math.floor(r[12]):1, // M列「ステージ」。空欄は1
+        questId:(r[13]!=null&&r[13]!=='')?r[13]:1, // N列「クエストID」。空欄は1
+        questName:r[14]||null // O列「クエスト名」（任意）
       }));
       if(list.length){
-        const stageNums=[...new Set(list.map(e=>e.stage))].sort((a,b)=>a-b);
-        stages=stageNums.map(n=>list.filter(e=>e.stage===n));
-        stages.forEach(g=>g.forEach((e,i)=>{ e.color=i===0?'#e53935':'#fb8c00'; })); // 各マップの先頭がボス色
-        stageIndex=0; enemies.length=0; enemies.push(...stages[0]); boss = enemies[0]; questReady=true; buildBossCells(); // boss参照を差し替え後の先頭敵へ更新（旧オブジェクトを指したままになる競合を回避）
+        const questIds=[...new Set(list.map(e=>e.questId))].sort((a,b)=>(a>b?1:-1));
+        quests=questIds.map(id=>{
+          const qlist=list.filter(e=>e.questId===id);
+          const stageNums=[...new Set(qlist.map(e=>e.stage))].sort((a,b)=>a-b);
+          const qstages=stageNums.map(n=>qlist.filter(e=>e.stage===n));
+          qstages.forEach(g=>g.forEach((e,i)=>{ e.color=i===0?'#e53935':'#fb8c00'; })); // 各マップの先頭がボス色
+          return { id, name:(qlist.find(e=>e.questName)||{}).questName||null, stages:qstages };
+        });
+        questReady=true;
+        const param=new URLSearchParams(location.search).get('quest');
+        startQuest(param!=null && quests.some(q=>String(q.id)===param) ? param : quests[0].id);
+        if(quests.length>1){
+          const btn=document.getElementById('questBtn'); btn.style.display='block'; btn.onclick=showQuestSelect;
+          if(param==null) showQuestSelect(); // ?quest=ID 指定時は選択画面を出さずそのクエストで開始
+        }
         for(const a of allies) for(const e of enemies){ if(Math.hypot(a.x-e.x,a.y-e.y)<e.r+R){ a.y=Math.min(H-R,e.y+e.r+R+4); } }
       }
     }
