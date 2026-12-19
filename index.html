@@ -98,7 +98,7 @@ function startQuest(id){
   heartTurnStart();
 }
 function showQuestSelect(){
-  if(!quests || quests.length<2) return;
+  if(!quests || !quests.length) return;
   selectingQuest=true;
   const box=document.getElementById('questSelect'); box.innerHTML='';
   const title=document.createElement('div'); title.textContent='クエスト選択'; title.style.cssText='color:#fff;font-weight:bold;font-size:20px'; box.appendChild(title);
@@ -430,10 +430,8 @@ fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrEL
         questReady=true;
         const param=new URLSearchParams(location.search).get('quest');
         startQuest(param!=null && quests.some(q=>String(q.id)===param) ? param : quests[0].id);
-        if(quests.length>1){
-          const btn=document.getElementById('questBtn'); btn.style.display='block'; btn.onclick=showQuestSelect;
-          if(param==null) showQuestSelect(); // ?quest=ID 指定時は選択画面を出さずそのクエストで開始
-        }
+        { const btn=document.getElementById('questBtn'); btn.style.display='block'; btn.onclick=showQuestSelect;
+          if(param==null && quests.length>1) showQuestSelect(); } // ?quest=ID 指定時とクエスト1つだけのときは選択画面を出さない
         for(const a of allies) for(const e of enemies){ if(Math.hypot(a.x-e.x,a.y-e.y)<e.r+R){ a.y=Math.min(H-R,e.y+e.r+R+4); } }
       }
     }
