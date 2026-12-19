@@ -76,7 +76,7 @@ let effects = [];
 let myHp = 400000, myMaxHp = 400000, turn = 1;
 let questReady=false, cleared=false, clearTurn=0, pendingClear=false, gameOver=false; // クエスト読込完了後に全敵消滅でクリア判定。pendingClear=全敵HP0の瞬間に記録（消滅演出中にターンが進んでクリアターン数がずれるのを防ぐ）
 let drag = null, hitCooldown = 0, hitback = 0, bossShake = {x:0,y:0,t:0}, recentHits = [], hitstop = 0;
-let physFrame = 0, hitLog = []; // カンカン判定用: 硬直を除いた物理フレームと直近ヒット履歴
+let physFrame = 0, hitLog = [], timeAcc = 0; // カンカン判定用: 硬直を除いた物理フレームと直近ヒット履歴
 let heart = null; const HEART_SIZES=[{label:'小',r:13},{label:'中',r:19},{label:'大',r:26}]; // サイズはシート「ハート小サイズ」等で変更可
 function spawnHeart(){ // 枠（壁）にくっついた形でランダムな場所に湧く
   const s=HEART_SIZES[0], wall=Math.floor(Math.random()*4); let x,y;
@@ -104,7 +104,7 @@ cv.addEventListener('pointerup', () => {
   ball.vx=(ball.x-drag.x)/_d*v0; ball.vy=(ball.y-drag.y)/_d*v0;
   ball.moving=true; drag=null;
 });
-function step(){
+function update(){
   for(const e of enemies){ if(e.hp<=0 && !e.gone){ if(e.deathT==null){ e.deathT=CONFIG.enemyDeathDelay??30; effects.push({x:e.x,y:e.y,t:24,type:'deathburst',r:e.r,color:e.color}); } else if(e.deathT>0) e.deathT--; if(e.deathT<=0) e.gone=true; } }
   if(questReady && !pendingClear && enemies.length>0 && enemies.every(e=>e.hp<=0)){ pendingClear=true; clearTurn=turn; } // 全敵を倒した瞬間のターンを記録。消滅遅延の間にボールが止まってもターンが進まない
   if(pendingClear && !cleared && !ball.moving && enemies.every(e=>e.gone)){ cleared=true; heart=null; }
@@ -196,7 +196,13 @@ function step(){
       document.getElementById('mybar').style.width=(myHp/myMaxHp*100)+'%'; document.getElementById('myhpnum').textContent=myHp.toLocaleString();
     }
   }
-    ctx.clearRect(0,0,W,H);
+}
+function step(){
+  // カンカン中は物理を倍速で回す（シート「カンカン速度倍率」）。物理ステップ自体は同じなので軌道・合計移動距離・ヒット数は変わらず、見た目の速度だけ速くなる
+  const kankanActive=enemies.some(e=>e.kankanUntil!=null && physFrame<=e.kankanUntil);
+  timeAcc += kankanActive ? (CONFIG.kankanSpeedRate??2) : 1;
+  while(timeAcc>=1){ update(); timeAcc--; }
+  ctx.clearRect(0,0,W,H);
   // 見た目は円で描く（判定セルは判定専用。1pxセル1万個を毎フレーム描かない）
   for (const [ei,e] of enemies.entries()) { if (e.gone) continue;
     if(e.hp<=0){ const dly=CONFIG.enemyDeathDelay??30, a=dly>0?Math.max(0,(e.deathT??dly)/dly):0;
@@ -306,6 +312,7 @@ fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrEL
     if(map['カンカン判定ヒット数']!=null) CONFIG.kankanHits = map['カンカン判定ヒット数']; // この回数のヒットが判定フレーム内に収まるとカンカン状態。既定3
     if(map['カンカン判定フレーム']!=null) CONFIG.kankanWindow = map['カンカン判定フレーム']; // 物理フレーム（硬直除く）。既定5
     if(map['カンカン減速率']!=null) CONFIG.kankanDecelerationRate = map['カンカン減速率']; // カンカン中の敵接触減速率。既定0.97（通常は敵接触時の減速率）
+    if(map['カンカン速度倍率']!=null) CONFIG.kankanSpeedRate = map['カンカン速度倍率']; // カンカン中の見た目の速度倍率。物理は同じで合計移動距離は不変。既定2
     if(heart){ const s=HEART_SIZES.find(s=>s.label===heart.size); if(s) heart.r=s.r; }
     if(!heart) heartTurnStart(); // シート読み込み後に出現率で判定し直す（読み込み前は既定値で判定してしまうため）
     let hpSum=0; json.table.rows.slice(0,4).forEach((row,i)=>{ if(row.c[8]) allies[i].penetrate = row.c[8].v==='貫通'; if(row.c[4]) allies[i].speed=row.c[4].v; if(row.c[5]) allies[i].attack=row.c[5].v; if(row.c[7]){ allies[i].attr=row.c[7].v; allies[i].color={'火':'#ef5350','水':'#42a5f5','木':'#66bb6a','光':'#ffee58','闇':'#ab47bc'}[row.c[7].v]||allies[i].color; } if(row.c[6]){ allies[i].maxHp=row.c[6].v; allies[i].hp=row.c[6].v; hpSum+=row.c[6].v; } });
