@@ -25,7 +25,7 @@ const cv = document.getElementById('game'), ctx = cv.getContext('2d');
 const W = 400, H = 450, R = 15;
 // オリジナルクエストシート「敵配置」より（1行に1体）
 const enemies = [
-  { name:'ボス', x:200, y:110, r:45, hp:5000000, maxHp:5000000, color:'#263238', attr:'火' },
+  { name:'ボス', x:200, y:110, r:45, hp:5000000, maxHp:5000000, color:'#455a64', attr:'火' },
   { name:'ザコ1', x:80, y:200, r:25, hp:500000, maxHp:500000, color:'#fb8c00' },
   { name:'ザコ2', x:320, y:200, r:25, hp:500000, maxHp:500000, color:'#fb8c00' },
 ];
@@ -253,8 +253,9 @@ function step(){
   ctx.clearRect(0,0,W,H);
   // 見た目は円で描く（判定セルは判定専用。1pxセル1万個を毎フレーム描かない）
   for (const [ei,e] of enemies.entries()) { if (e.gone) continue;
-    if(e.hp<=0){ ctx.fillStyle=e.color; ctx.beginPath(); ctx.arc(e.x,e.y,e.r,0,Math.PI*2); ctx.fill(); continue; } // 消滅遅延中は見た目も判定もそのまま（薄くも小さくもならない）。消えた瞬間に両方消える
+    if(e.hp<=0){ ctx.fillStyle=e.color; ctx.beginPath(); ctx.arc(e.x,e.y,e.r,0,Math.PI*2); ctx.fill(); if(ei===0){ ctx.strokeStyle='#eceff1'; ctx.lineWidth=3; ctx.stroke(); } continue; } // 消滅遅延中は見た目も判定もそのまま（薄くも小さくもならない）。消えた瞬間に両方消える
     ctx.fillStyle=e.color; ctx.beginPath(); ctx.arc(e.x,e.y,e.r,0,Math.PI*2); ctx.fill();
+    if(ei===0){ ctx.strokeStyle='#eceff1'; ctx.lineWidth=3; ctx.stroke(); } // 黒っぽいボスは白い縁取りで視認性を確保
     if(ei>0){ ctx.fillStyle='#333'; ctx.fillRect(e.x-e.r,e.y+e.r+4,e.r*2,5);
     ctx.fillStyle='#66bb6a'; ctx.fillRect(e.x-e.r,e.y+e.r+4,e.r*2*e.hp/e.maxHp,5);
     ctx.fillStyle={'火':'#ef5350','水':'#42a5f5','木':'#66bb6a','光':'#ffee58','闇':'#ab47bc'}[e.attr]||'#9e9e9e';
@@ -392,7 +393,7 @@ fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrEL
           const qlist=list.filter(e=>e.questId===id);
           const stageNums=[...new Set(qlist.map(e=>e.stage))].sort((a,b)=>a-b);
           const qstages=stageNums.map(n=>qlist.filter(e=>e.stage===n));
-          qstages.forEach(g=>g.forEach((e,i)=>{ e.color=i===0?'#263238':'#fb8c00'; })); // ボスは黒っぽく、ザコはオレンジ（属性はHPバー左の小さい玉で表示）
+          qstages.forEach(g=>g.forEach((e,i)=>{ e.color=i===0?'#455a64':'#fb8c00'; })); // ボスは黒っぽく、ザコはオレンジ（属性はHPバー左の小さい玉で表示）
           return { id, name:(qlist.find(e=>e.questName)||{}).questName||null, stages:qstages };
         });
         questReady=true;
