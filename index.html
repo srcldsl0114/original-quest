@@ -79,11 +79,8 @@ function hitBoss(x, y, prevX, prevY, skipCells, skipEnemies) {
   if(REFLECT_MODE==='radial' || prevX==null){
     const dx=best.x-best.enemy.x, dy=best.y-best.enemy.y, d=Math.hypot(dx,dy)||1;
     best.normal={x:dx/d,y:dy/d};
-  } else { const sx=x-best.x, sy=y-best.y;
-    if(Math.abs(sx)>Math.abs(sy) && sx!==0) best.normal={x:Math.sign(sx),y:0};
-    else if(sy!==0) best.normal={x:0,y:Math.sign(sy)};
-    else if(Math.abs(y-prevY)>=Math.abs(x-prevX)) best.normal={x:0,y:y>prevY?-1:1};
-    else best.normal={x:x>prevX?-1:1,y:0}; }
+  } else if(Math.abs(y-prevY)>=Math.abs(x-prevX)) best.normal={x:0,y:y>prevY?-1:1};
+  else best.normal={x:x>prevX?-1:1,y:0};
   return best;
 }
 const CONFIG = { initialSpeedRate: 1, decelerationRate: 0.99, enemyHitDecelerationRate: 0.8, stopSpeed: 0.3, ballDiameter: 30, attack: 38076, attrRate: 2.9998 };
