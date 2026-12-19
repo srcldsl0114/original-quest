@@ -67,7 +67,7 @@ function hitBoss(x, y, prevX, prevY) {
   for (const e of enemies) {
     if (!e.cells || e.gone) continue; // 消滅遅延中は判定自体も残る（反射はするがダメージは入らない）
     if (Math.hypot(x-e.x, y-e.y) > e.r + MYHIT + 1) continue; // 敵ごと丸ごとスキップ
-    for (const c of e.cells) {
+    for (const c of e.cells) { if(e.skipCells && e.skipCells.has(c)) continue; // 反射した次のフレームは隣のセルの判定なし
       if(Math.abs(c.x-x)>LIM||Math.abs(c.y-y)>LIM) continue;
       const px=Math.max(c.x,Math.min(x,c.x+c.w)), py=Math.max(c.y,Math.min(y,c.y+c.h));
       const d=Math.hypot(x-px,y-py);
@@ -153,6 +153,7 @@ cv.addEventListener('pointerup', () => {
   ball.moving=true; drag=null;
 });
 function update(){
+  for(const e of enemies) if(e.skipT>0){ e.skipT--; if(e.skipT===0) e.skipCells=null; }
   if(turnWaitT>0){ turnWaitT--; if(turnWaitT<=0) endTurn(); }
   for(const e of enemies){ if(e.hp<=0 && !e.gone){ if(e.deathT==null){ e.deathT=CONFIG.enemyDeathDelay??30; effects.push({x:e.x,y:e.y,t:24,type:'deathburst',r:e.r,color:e.color}); } else if(e.deathT>0) e.deathT--; if(e.deathT<=0) e.gone=true; } }
   if(questReady && !pendingClear && !pendingNextStage && enemies.length>0 && enemies.every(e=>e.hp<=0)){
@@ -240,6 +241,7 @@ function update(){
           const rdot=ball.vx*rx+ball.vy*ry; if(rdot<0){ ball.vx-=rdot*rx; ball.vy-=rdot*ry; } }
         { const decel=(contact.enemy.hp>0 && contact.enemy.kankanUntil!=null && physFrame<=contact.enemy.kankanUntil) ? (CONFIG.kankanDecelerationRate??0.97) : CONFIG.enemyHitDecelerationRate;
           ball.vx*=decel; ball.vy*=decel; } // カンカン中は減速が緩む（シート「カンカン減速率」）
+        { const e=contact.enemy, c0=contact.cell; e.skipCells=new Set(e.cells.filter(c=>c!==c0 && Math.abs(c.x-c0.x)<=CELL*1.5 && Math.abs(c.y-c0.y)<=CELL*1.5)); e.skipT=2; }
         ball.x=prevX; ball.y=prevY;
         { let guard=0; while(hitBoss(ball.x,ball.y,prevX,prevY)&&guard++<200){ const e=contact.enemy; let rx=ball.x-e.x, ry=ball.y-e.y, rd=Math.hypot(rx,ry)||1; ball.x+=rx/rd; ball.y+=ry/rd; } }
         break;
