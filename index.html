@@ -318,7 +318,7 @@ function step(){
     const sp=Math.hypot(vx,vy)||1; vx=vx/sp; vy=vy/sp;
     ctx.strokeStyle='#fff'; ctx.lineWidth=2; ctx.setLineDash([4,4]); ctx.beginPath(); ctx.moveTo(gx,gy);
     let reflected=0; const guideSkip=new Set(); // ガイドは5回反射まで
-    for(let i=0;i<1800;i++){
+    for(let i=0;i<6000;i++){
       gx+=vx; gy+=vy;
       if(gx<R||gx>W-R){ gx=Math.max(R,Math.min(W-R,gx)); ctx.lineTo(gx,gy); if(reflected>=5)break; vx*=-1; reflected++; }
       if(gy<R||gy>H-R){ gy=Math.max(R,Math.min(H-R,gy)); ctx.lineTo(gx,gy); if(reflected>=5)break; vy*=-1; reflected++; }
