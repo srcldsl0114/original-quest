@@ -211,8 +211,7 @@ function step(){
   ctx.clearRect(0,0,W,H);
   // 見た目は円で描く（判定セルは判定専用。1pxセル1万個を毎フレーム描かない）
   for (const [ei,e] of enemies.entries()) { if (e.gone) continue;
-    if(e.hp<=0){ const dly=CONFIG.enemyDeathDelay??30, a=dly>0?Math.max(0,(e.deathT??dly)/dly):0;
-      ctx.globalAlpha=a; ctx.fillStyle=e.color; ctx.beginPath(); ctx.arc(e.x,e.y,e.r,0,Math.PI*2) /* 消滅遅延中も判定・見た目とも小さくならずそのまま（フェードのみ） */; ctx.fill(); ctx.globalAlpha=1; continue; }
+    if(e.hp<=0){ ctx.fillStyle=e.color; ctx.beginPath(); ctx.arc(e.x,e.y,e.r,0,Math.PI*2); ctx.fill(); continue; } // 消滅遅延中は見た目も判定もそのまま（薄くも小さくもならない）。消えた瞬間に両方消える
     ctx.fillStyle=e.color; ctx.beginPath(); ctx.arc(e.x,e.y,e.r,0,Math.PI*2); ctx.fill();
     if(ei>0){ ctx.fillStyle='#333'; ctx.fillRect(e.x-e.r,e.y+e.r+4,e.r*2,5);
     ctx.fillStyle='#66bb6a'; ctx.fillRect(e.x-e.r,e.y+e.r+4,e.r*2*e.hp/e.maxHp,5); }
