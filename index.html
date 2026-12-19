@@ -49,7 +49,7 @@ function buildBossCells() {
     const n = Math.ceil(e.r / CELL);
     for (let gy = -n; gy < n; gy++) for (let gx = -n; gx < n; gx++) {
       const cx = e.x + gx*CELL + CELL/2, cy = e.y + gy*CELL + CELL/2;
-      if (Math.pow(Math.abs(cx-e.x)/e.r,4)+Math.pow(Math.abs(cy-e.y)/e.r,4) < 1) { const c = { x: e.x+gx*CELL, y: e.y+gy*CELL, w: CELL, h: CELL, enemy:e }; bossCells.push(c); e.cells.push(c); }
+      if (Math.pow(Math.abs(cx-e.x)/e.r,8)+Math.pow(Math.abs(cy-e.y)/e.r,8) < 1) { const c = { x: e.x+gx*CELL, y: e.y+gy*CELL, w: CELL, h: CELL, enemy:e }; bossCells.push(c); e.cells.push(c); }
     }
   }
 }
