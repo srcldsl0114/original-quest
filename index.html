@@ -245,7 +245,6 @@ function update(){
     if(hitCooldown>0 && hitCooldown<900)hitCooldown--; // クールダウンはフレーム単位（サブステップ単位だと斜め当たりで即切れて乱打になる）
     let anyInside=false; for(const e of enemies){ if(Math.hypot(ball.x-e.x,ball.y-e.y)>e.r+MYHIT+3) e.inside=false; else anyInside=true; if(e.hitCd>0)e.hitCd--; } if(!anyInside) hitCooldown=0;
     ball.vx*=CONFIG.decelerationRate; ball.vy*=CONFIG.decelerationRate;
-    if(Math.hypot(ball.vx,ball.vy)<2.5){ ball.vx*=0.92; ball.vy*=0.92; } // 低速時は強めに減速（隙間に挟まって小刻みに跳ね続けるダラダラ防止）
     if(Math.hypot(ball.vx,ball.vy)<CONFIG.stopSpeed && ball.moving){
       ball.moving=false;
       const waitF=CONFIG.turnWaitFrames??30;
