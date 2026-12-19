@@ -310,7 +310,7 @@ fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrEL
     if(map['判定ピクセル']!=null){ CELL = map['判定ピクセル']; buildBossCells(); }
     if(map['ヒットバック量']!=null) CONFIG.hitbackAmount = map['ヒットバック量'];
     if(map['ヒットバック最低速度']!=null) CONFIG.hitbackMinSpeed = map['ヒットバック最低速度'];
-    if(map['クリティカル確率']!=null){ const v=map['クリティカル確率']; CONFIG.critRate = Math.min(1, Math.max(0, v>1 ? v/100 : v)); } // シートは%表記(10=10%)、コードは割合。未変換だとMath.random()<10で常時クリティカルになる
+    { const v=map['クリティカル確率(%)']??map['クリティカル確率']; if(v!=null) CONFIG.critRate = Math.min(1, Math.max(0, v/100)); } // シートは%表記固定（1=1%、10=10%、100=100%）
     if(map['クリティカル硬直']!=null) CONFIG.critHitstop = map['クリティカル硬直']; // シートに「クリティカル硬直」(フレーム数)を足すと直接参照される。既定6フレーム≒0.1秒
     if(map['クリティカル倍率']!=null) CONFIG.critMultiplier = map['クリティカル倍率']; // シート「クリティカル倍率」を直接参照。既定7.5
     if(map['敵ヒット硬直']!=null) CONFIG.enemyHitHitstop = map['敵ヒット硬直']; // シート「敵ヒット硬直」(フレーム数)を直接参照。既定2フレーム
@@ -318,7 +318,7 @@ fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrEL
     if(map['ハート小']!=null) CONFIG.heartSmallRate = map['ハート小']; if(map['ハート小(個人を1)']!=null) CONFIG.heartSmallRate = map['ハート小(個人を1)']; // とった味方のHPに対する割合。既定0.5
     if(map['ハート中']!=null) CONFIG.heartMidRate = map['ハート中']; if(map['ハート中(個人を1)']!=null) CONFIG.heartMidRate = map['ハート中(個人を1)']; // とった味方のHPに対する割合。既定1
     if(map['ハート大']!=null) CONFIG.heartLargeRate = map['ハート大']; if(map['ハート大(全体を1)']!=null) CONFIG.heartLargeRate = map['ハート大(全体を1)']; // 全体HPに対する割合。既定0.7
-    if(map['ハート出現率']!=null){ const v=map['ハート出現率']; CONFIG.heartSpawnRate = Math.min(1, Math.max(0, v>1 ? v/100 : v)); } // %表記可。既定0.3
+    { const v=map['ハート出現率(%)']??map['ハート出現率']; if(v!=null) CONFIG.heartSpawnRate = Math.min(1, Math.max(0, v/100)); } // シートは%表記固定（10=10%）。既定30%
     if(map['ハート成長間隔']!=null) CONFIG.heartGrowInterval = map['ハート成長間隔']; // 何ターンごとに育つか。既定2
     if(map['ハート小サイズ']!=null) HEART_SIZES[0].r = map['ハート小サイズ'];
     if(map['ハート中サイズ']!=null) HEART_SIZES[1].r = map['ハート中サイズ'];
