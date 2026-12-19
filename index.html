@@ -104,7 +104,7 @@ function showQuestSelect(){
   const title=document.createElement('div'); title.textContent='クエスト選択'; title.style.cssText='color:#fff;font-weight:bold;font-size:20px'; box.appendChild(title);
   for(const q of quests){
     const b=document.createElement('button');
-    b.textContent='ID '+q.id+'：'+(q.name||'クエスト'+q.id)+'（'+q.stages.length+'マップ'+(q.info&&q.info.bossAttr?'・ボス'+q.info.bossAttr:'')+(q.info&&q.info.gimmick?'・'+q.info.gimmick:'')+'）';
+    b.textContent=(q.name||'クエスト'+q.id)+'（'+q.stages.length+'マップ'+(q.info&&q.info.bossAttr?'・'+q.info.bossAttr:'')+'）';
     b.style.cssText='padding:10px 18px;font-size:16px;min-width:240px';
     b.onclick=()=>startQuest(q.id); box.appendChild(b);
   }
