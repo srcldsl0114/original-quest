@@ -29,7 +29,7 @@ function buildBossCells() {
   bossCells = [];
   for (const e of enemies) {
     e.cells = [];
-    if (e.hp<=0) continue;
+    if (e.gone) continue; // HP0でも消滅遅延中は判定を残す
     const n = Math.ceil(e.r / CELL);
     for (let gy = -n; gy < n; gy++) for (let gx = -n; gx < n; gx++) {
       const cx = e.x + gx*CELL + CELL/2, cy = e.y + gy*CELL + CELL/2;
@@ -49,7 +49,7 @@ function hitBoss(x, y, prevX, prevY) {
   let best=null, bestD=Infinity;
   const LIM = MYHIT + CELL + 1; // これより遠いセルは判定に入り得ない
   for (const e of enemies) {
-    if (!e.cells || e.hp<=0) continue;
+    if (!e.cells || e.gone) continue; // 消滅遅延中は判定自体も残る（反射はするがダメージは入らない）
     if (Math.hypot(x-e.x, y-e.y) > e.r + MYHIT + 1) continue; // 敵ごと丸ごとスキップ
     for (const c of e.cells) {
       if(Math.abs(c.x-x)>LIM||Math.abs(c.y-y)>LIM) continue;
@@ -136,7 +136,7 @@ function update(){
       if(contact && (ball.penetrate ? !contact.enemy.inside : (ball.vx*contact.normal.x+ball.vy*contact.normal.y<0 || !contact.enemy.inside || (ball.x-contact.enemy.x)*ball.vx+(ball.y-contact.enemy.y)*ball.vy<0))){
         // 判定が消えてるわけじゃない: 頭上でカンカンすると離れる前に戻ってきて、insideフラグで反射まで止まってすり抜けてた。反射・押し出しは常に行い、ダメージだけ新規接触でゲートする
         // 同じ敵への再ダメージは間隔を空ける（45度で敵と壁の間に挟まると反射のたびに当たって乱打に見えるため）。反射自体は間隔中も行う
-        const canDmg=!contact.enemy.inside && (contact.enemy.hitCd||0)<=0;
+        const canDmg=contact.enemy.hp>0 && !contact.enemy.inside && (contact.enemy.hitCd||0)<=0; // 消滅遅延中の敵にはダメージ・硬直・カンカン判定なし
         if(canDmg){ contact.enemy.hitCd=CONFIG.enemyRehitInterval??15;
         // カンカン判定: 同じ敵への直近Nヒットが物理Wフレーム以内に収まったらカンカン状態（減速が緩む）
         hitLog.push({enemy:contact.enemy, frame:physFrame});
@@ -150,7 +150,7 @@ function update(){
         if(crit){ effects.push({x:contact.enemy.x,y:contact.enemy.y,t:30,type:'critburst',r:contact.enemy.r}); } }
         hitCooldown=3; contact.enemy.inside=true; // 離れるまで再ヒットしない
         // 反射キャラ: 当たった点から中心方向へ敵が揺れる
-        if(Math.hypot(ball.vx,ball.vy)>(CONFIG.hitbackMinSpeed??3)){ const hb=CONFIG.hitbackAmount??6;
+        if(contact.enemy.hp>0 && Math.hypot(ball.vx,ball.vy)>(CONFIG.hitbackMinSpeed??3)){ const hb=CONFIG.hitbackAmount??6;
         contact.enemy.homeX??=contact.enemy.x; contact.enemy.homeY??=contact.enemy.y;
         const hdir=(()=>{ const dx=contact.enemy.x-contact.x, dy=contact.enemy.y-contact.y, d=Math.hypot(dx,dy)||1; return {x:dx/d,y:dy/d}; })(); // 当たった地点から敵の中心へ向けて揺れる
         const nx=contact.enemy.x+hdir.x*hb, ny=contact.enemy.y+hdir.y*hb;
@@ -164,7 +164,7 @@ function update(){
         // 面反射後も敵中心へ向かってたら、その成分だけ消して滑らせる（頭上を滑って沈み込むすり抜け防止）
         { const e=contact.enemy; let rx=ball.x-e.x, ry=ball.y-e.y, rd=Math.hypot(rx,ry)||1; rx/=rd; ry/=rd;
           const rdot=ball.vx*rx+ball.vy*ry; if(rdot<0){ ball.vx-=rdot*rx; ball.vy-=rdot*ry; } }
-        { const decel=(contact.enemy.kankanUntil!=null && physFrame<=contact.enemy.kankanUntil) ? (CONFIG.kankanDecelerationRate??0.97) : CONFIG.enemyHitDecelerationRate;
+        { const decel=(contact.enemy.hp>0 && contact.enemy.kankanUntil!=null && physFrame<=contact.enemy.kankanUntil) ? (CONFIG.kankanDecelerationRate??0.97) : CONFIG.enemyHitDecelerationRate;
           ball.vx*=decel; ball.vy*=decel; } // カンカン中は減速が緩む（シート「カンカン減速率」）
         ball.x=prevX; ball.y=prevY;
         { let guard=0; while(hitBoss(ball.x,ball.y,prevX,prevY)&&guard++<200){ const e=contact.enemy; let rx=ball.x-e.x, ry=ball.y-e.y, rd=Math.hypot(rx,ry)||1; ball.x+=rx/rd; ball.y+=ry/rd; } }
