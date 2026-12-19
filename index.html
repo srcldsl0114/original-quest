@@ -32,10 +32,12 @@ const enemies = [
 let boss = enemies[0];
 // ボスの判定は円ではなく、四角形を集めて円に似せた形
 let CELL = 3, MYHIT = 3, REFLECT_MODE = 'face', bossCells = []; // 全敵の判定セル（enemy参照付き）
+function rollWeak(){ for(const e of enemies){ if(e.weakDirs&&e.weakDirs.length) e.weakDir=e.weakDirs[Math.floor(Math.random()*e.weakDirs.length)]; } } // 複数選択ならターンごとにランダム
 function weakPos(e){ // 弱点は敵の縁から5pxでっぱる位置に自動配置
-  if(!e.weakDir) return null;
+  const wd=e.weakDir||(e.weakDirs&&e.weakDirs[0]);
+  if(!wd) return null;
   const d=e.r+(e.weakSize||20)/2-5;
-  const dir={'上':[0,-1],'下':[0,1],'左':[-1,0],'右':[1,0]}[e.weakDir];
+  const dir={'上':[0,-1],'下':[0,1],'左':[-1,0],'右':[1,0]}[wd];
   return {x:e.x+dir[0]*d, y:e.y+dir[1]*d};
 }
 function buildBossCells() {
@@ -93,7 +95,7 @@ let quests=null, currentQuestId=null, selectingQuest=false; // クエスト: 敵
 function startQuest(id){
   const q=quests && quests.find(q=>String(q.id)===String(id)); if(!q) return;
   currentQuestId=q.id; stages=q.stages; stageIndex=0;
-  enemies.length=0; enemies.push(...stages[0]); boss=enemies.find(e=>e.isBoss)||enemies[0]; buildBossCells();
+  enemies.length=0; enemies.push(...stages[0]); boss=enemies.find(e=>e.isBoss)||enemies[0]; buildBossCells(); rollWeak();
   allies.forEach((a,i)=>{ a.x=W*(i+1)/(allies.length+1); a.y=H-60-(i%2)*25; a.vx=0; a.vy=0; a.moving=false; a.hp=a.maxHp; }); // 初期位置は上下にずらす
   for(const a of allies) for(const e of enemies){ if(Math.hypot(a.x-e.x,a.y-e.y)<e.r+R){ a.y=Math.min(H-R,e.y+e.r+R+4); } }
   myHp=allies.reduce((s,a)=>s+(a.hp||0),0); myMaxHp=allies.reduce((s,a)=>s+(a.maxHp||0),0);
@@ -152,7 +154,7 @@ function update(){
     if(stages && stageIndex<stages.length-1) pendingNextStage=true; // 次のマップがある間はクリアにせずマップ移行待ち
     else { pendingClear=true; clearTurn=turn; } } // 全敵を倒した瞬間のターンを記録。消滅遅延の間にボールが止まってもターンが進まない
   if(pendingNextStage && !ball.moving && enemies.every(e=>e.gone)){
-    stageIndex++; enemies.length=0; enemies.push(...stages[stageIndex]); boss=enemies.find(e=>e.isBoss)||enemies[0]; buildBossCells();
+    stageIndex++; enemies.length=0; enemies.push(...stages[stageIndex]); boss=enemies.find(e=>e.isBoss)||enemies[0]; buildBossCells(); rollWeak();
     allies.forEach((a,i)=>{ a.x=W*(i+1)/(allies.length+1); a.y=H-60-(i%2)*25; a.vx=0; a.vy=0; a.moving=false; });
     for(const a of allies) for(const e of enemies){ if(Math.hypot(a.x-e.x,a.y-e.y)<e.r+R){ a.y=Math.min(H-R,e.y+e.r+R+4); } }
     ball=allies[allyIndex]; heart=null; effects=[]; hitLog=[]; pendingNextStage=false; stageBannerT=90; heartTurnStart(); }
@@ -241,7 +243,7 @@ function update(){
     }
   }
 }
-function endTurn(){ // 敵ターン→ターン切り替え（ボール停止＋待ちフレーム後に呼ばれる）
+function endTurn(){ rollWeak(); // 敵ターン→ターン切り替え（ボール停止＋待ちフレーム後に呼ばれる）
 // 敵ターン: 生きてる敵が攻撃してくる（全敵HP0ならクリア待ちなので敵ターンもターン進行もしない）
 effects=effects.filter(ef=>ef.type!=='damage');  if(!pendingClear && !pendingNextStage) for(const e of enemies){ e.turnDmg=0; if(e.hp<=0) continue; if(allies.every(a=>(a.hp||0)<=0)) break;
   e.countdown??=e.attackTurn??2;
@@ -427,7 +429,7 @@ fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrEL
         questId:(r[12]!=null&&r[12]!=='')?r[12]:1, // M列「クエストID」（L列は備考）。空欄は1
         attr:r[5]||null, // F列「属性」
         isBoss:String(r[0]).includes('ボス'), // A列の名前でボス／ザコ判別
-        weakDir:['上','下','左','右'].includes(r[13])?r[13]:null, // N列「弱点位置」上下左右。空欄は弱点なし
+        weakDirs:String(r[13]||'').split('').filter(c=>['上','下','左','右'].includes(c)), // N列「弱点位置」上下左右。複数書くとターンごとにランダム。空欄は弱点なし
         weakSize:typeof r[14]==='number'?r[14]:20, weakRate:typeof r[15]==='number'?r[15]:2 // O列 弱点サイズ（直径）、P列 弱点倍率
       }));
       if(list.length){
