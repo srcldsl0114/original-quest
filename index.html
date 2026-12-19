@@ -11,6 +11,7 @@
 </head>
 <body>
 <div style="width:400px;height:12px;background:#333"><div id="bossbar" style="height:100%;background:#66bb6a;width:100%"></div></div>
+<div id="stageLabel" style="width:400px;max-width:96vw;text-align:left;font-weight:bold;font-size:14px;min-height:18px"></div>
 <div style="position:relative;width:400px;max-width:96vw">
 <canvas id="game" width="400" height="450" style="width:100%"></canvas>
 <div id="questSelect" style="display:none;position:absolute;inset:0;background:rgba(0,0,0,0.75);flex-direction:column;justify-content:center;align-items:center;gap:10px"></div>
@@ -257,7 +258,8 @@ function step(){
     ctx.fillStyle='red'; ctx.font='bold 20px sans-serif'; ctx.textAlign='center';
     ctx.fillText(String(e.countdown??e.attackTurn??2), e.x, e.y+7); }
   document.getElementById('bossbar').style.width=(enemies[0].hp/enemies[0].maxHp*100)+'%';
-  if(stages && stages.length>1){ ctx.fillStyle='#fff'; ctx.font='bold 13px sans-serif'; ctx.textAlign='left'; ctx.fillText('STAGE '+(stageIndex+1)+' / '+stages.length,8,18); }
+  { const q=quests&&quests.find(q=>String(q.id)===String(currentQuestId));
+    document.getElementById('stageLabel').textContent=(q?('ID '+q.id+' '+(q.name||'')):'')+(stages?('　STAGE '+(stageIndex+1)+' / '+stages.length):''); }
   if(stageBannerT>0){ stageBannerT--; ctx.fillStyle='rgba(0,0,0,0.45)'; ctx.fillRect(0,H/2-34,W,68); ctx.fillStyle='#ffd740'; ctx.font='bold 30px sans-serif'; ctx.textAlign='center'; ctx.fillText('STAGE '+(stageIndex+1),W/2,H/2+10); }
   if(drag && Math.hypot(drag.x-ball.x,drag.y-ball.y)>=10){
     // 見かけ上の矢印: 引っ張りと逆方向（発射方向）を示す。長さは引っ張り量に比例
