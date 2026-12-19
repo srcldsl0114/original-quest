@@ -247,7 +247,7 @@ function update(){
 }
 function endTurn(){ rollWeak(); // 敵ターン→ターン切り替え（ボール停止＋待ちフレーム後に呼ばれる）
 // 敵ターン: 生きてる敵が攻撃してくる（全敵HP0ならクリア待ちなので敵ターンもターン進行もしない）
-effects=effects.filter(ef=>ef.type!=='damage');  if(!pendingClear && !pendingNextStage) for(const e of enemies){ e.turnDmg=0; if(e.hp<=0) continue; if(allies.every(a=>(a.hp||0)<=0)) break;
+effects=effects.filter(ef=>ef.type!=='damage'); let atkIdx=0; if(!pendingClear && !pendingNextStage) for(const e of enemies){ e.turnDmg=0; if(e.hp<=0) continue; if(allies.every(a=>(a.hp||0)<=0)) break;
   e.countdown??=e.attackTurn??2;
   if(e.countdown<=1){ const near=allies.reduce((a,b)=>Math.hypot(b.x-e.x,b.y-e.y)<Math.hypot(a.x-e.x,a.y-e.y)?b:a,allies[0]);
     // 当たった味方の人数分ダメージ（2体当たれば倍）
@@ -258,7 +258,7 @@ effects=effects.filter(ef=>ef.type!=='damage');  if(!pendingClear && !pendingNex
     else if(type.includes('爆発')){ const rad=e.r*(CONFIG.explosionRate||2.5)+R;
       hits=allies.filter(a=>Math.hypot(a.x-e.x,a.y-e.y)<=rad).length; }
     const dmgTotal=(e.attack||5000)*hits;
-    if(dmgTotal>0){ effects.push({x:e.x,y:e.y,t:60,delay:effects.length*(CONFIG.attackInterval||30),tx:near.x,ty:near.y,dmg:dmgTotal,type:e.attackType,r:e.r,laserW:(CONFIG.laserWidth??20)*(e.r*2/50)}); { let rest=dmgTotal, alive=allies.filter(a=>(a.hp||0)>0); while(rest>0&&alive.length){ const share=Math.ceil(rest/alive.length); let dealt=0; for(const a of alive){ const cut=Math.min(a.hp,share,rest-dealt); a.hp-=cut; dealt+=cut; if(dealt>=rest)break; } rest-=dealt; alive=allies.filter(a=>(a.hp||0)>0); if(dealt===0)break; } myHp=allies.reduce((s,a)=>s+(a.hp||0),0); } } e.countdown=e.waitTurn??e.attackTurn??2; } // ダメージは生存味方で均等割りし、倒れた味方の分は残りに再配分（合計が目減りしない）
+    if(dmgTotal>0){ effects.push({x:e.x,y:e.y,t:60,delay:(atkIdx++)*(CONFIG.attackInterval||30) // 攻撃の順番だけで遅らせる（残ってる演出の数で遅れない）,tx:near.x,ty:near.y,dmg:dmgTotal,type:e.attackType,r:e.r,laserW:(CONFIG.laserWidth??20)*(e.r*2/50)}); { let rest=dmgTotal, alive=allies.filter(a=>(a.hp||0)>0); while(rest>0&&alive.length){ const share=Math.ceil(rest/alive.length); let dealt=0; for(const a of alive){ const cut=Math.min(a.hp,share,rest-dealt); a.hp-=cut; dealt+=cut; if(dealt>=rest)break; } rest-=dealt; alive=allies.filter(a=>(a.hp||0)>0); if(dealt===0)break; } myHp=allies.reduce((s,a)=>s+(a.hp||0),0); } } e.countdown=e.waitTurn??e.attackTurn??2; } // ダメージは生存味方で均等割りし、倒れた味方の分は残りに再配分（合計が目減りしない）
   else e.countdown--;
 }
 if(!pendingClear && !pendingNextStage && allies.every(a=>(a.hp||0)<=0)) gameOver=true; // 全滅でゲームオーバー（今まではHP0のままターンが回り続けた）
