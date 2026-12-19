@@ -83,7 +83,7 @@ let effects = [];
 let myHp = 400000, myMaxHp = 400000, turn = 1;
 let questReady=false, cleared=false, clearTurn=0, pendingClear=false, gameOver=false, turnWaitT=0; // turnWaitT=ボール停止後、敵ターン／ターン切り替えまでの待ちフレーム残り
 let stages=null, stageIndex=0, pendingNextStage=false, stageBannerT=0; // マップ（ステージ）: シート敵配置のM列「ステージ」でグループ分け。全滅したら次のマップへ
-let quests=null, currentQuestId=null, selectingQuest=false; // クエスト: 敵配置N列「クエストID」でグループ分け、クエスト名等はシート上部のクエスト情報表とIDでリンク
+let quests=null, currentQuestId=null, selectingQuest=false; // クエスト: 敵配置M列「クエストID」でグループ分け、クエスト名等はシート上部のクエスト情報表とIDでリンク
 function startQuest(id){
   const q=quests && quests.find(q=>String(q.id)===String(id)); if(!q) return;
   currentQuestId=q.id; stages=q.stages; stageIndex=0;
@@ -393,29 +393,31 @@ fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrEL
     if(hpSum){ myHp=hpSum; myMaxHp=hpSum; document.getElementById('myhpnum').textContent=myHp.toLocaleString(); }
     buildBossCells();
   }).catch(()=>{});
-Promise.all([
-  fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrELoifC0JwSbs/gviz/tq?tqx=out:json&sheet=' + encodeURIComponent('オリジナルクエスト')).then(r=>r.text()),
-  fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrELoifC0JwSbs/gviz/tq?tqx=out:json&headers=0&range=A1:H3&sheet=' + encodeURIComponent('オリジナルクエスト')).then(r=>r.text()) // クエスト情報表だけ範囲指定（型判定で文字列が消えないように）
-]).then(([t,infoText])=>{
+fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrELoifC0JwSbs/gviz/tq?tqx=out:json&sheet=' + encodeURIComponent('オリジナルクエスト'))
+  .then(r=>r.text()).then(async t=>{
     const json=JSON.parse(t.substring(t.indexOf('{'),t.lastIndexOf('}')+1));
-    const infoJson=JSON.parse(infoText.substring(infoText.indexOf('{'),infoText.lastIndexOf('}')+1));
+    // クエスト情報表は敵配置の見出し行より上を範囲指定で読む（行を増やしてクエスト追加可。型判定で文字列が消えないように）
+    const _rows=json.table.rows.map(r=>r.c.map(c=>c?c.v:null));
+    const _start=_rows.findIndex(r=>r[0]==='名前');
+    const infoText=await fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrELoifC0JwSbs/gviz/tq?tqx=out:json&headers=0&range=A1:G'+Math.max(1,_start)+'&sheet=' + encodeURIComponent('オリジナルクエスト')).then(r=>r.text()).catch(()=>null);
+    const infoJson=infoText?JSON.parse(infoText.substring(infoText.indexOf('{'),infoText.lastIndexOf('}')+1)):{table:{rows:[]}};
     const rows=json.table.rows.map(r=>r.c.map(c=>c?c.v:null));
     const start=rows.findIndex(r=>r[0]==='名前');
     if(start>=0){
       const list=rows.slice(start+1).filter(r=>r[0]&&typeof r[1]==='number').map(r=>({
         name:r[0], r:r[1]/2, x:(typeof r[2]==='number'?r[2]+W/2:W/2), y:(typeof r[3]==='number'?H/2-r[3]:H/2), hp:r[4], maxHp:r[4], // シートのX/Yは画面中心が原点（右・上がプラス）
-         attack:r[8]||5000, attackType:r[9], attackTurn:r[10]||2, waitTurn:r[11]||r[10]||2, countdown:r[10]||2,
-        stage:(typeof r[12]==='number'&&r[12]>=1)?Math.floor(r[12]):1, // M列「ステージ」。空欄は1
-        questId:(r[13]!=null&&r[13]!=='')?r[13]:1, // N列「クエストID」。空欄は1
+         attack:r[6]||5000, attackType:r[7], attackTurn:r[8]||2, waitTurn:r[9]||r[8]||2, countdown:r[8]||2,
+        stage:(typeof r[10]==='number'&&r[10]>=1)?Math.floor(r[10]):1, // K列「ステージ」。空欄は1
+        questId:(r[12]!=null&&r[12]!=='')?r[12]:1, // M列「クエストID」（L列は備考）。空欄は1
         attr:r[5]||null // F列「属性」
       }));
       if(list.length){
         // クエスト情報表（シート上部）とクエストIDでリンク
         const questInfo={};
-        for(const row of infoJson.table.rows.slice(1)){ // AクエストID Bクエスト名 Cボス属性 D撃種 E基本ギミック F固有ギミック G属性効果 Hステージ数
+        for(const row of infoJson.table.rows.slice(1)){ // AクエストID Bクエスト名 Cボス属性 D基本ギミック E固有ギミック F属性効果 Gステージ数
           const r=row.c.map(c=>c?c.v:null); const id=r[0];
-          if(id!=null && id!=='') questInfo[id]={ name:r[1]||null, bossAttr:r[2]||null, type:r[3]||null,
-            gimmick:r[4]||null, uniqueGimmick:r[5]||null, attrEffect:r[6]||null, stageCount:r[7]||null };
+          if(id!=null && id!=='') questInfo[id]={ name:r[1]||null, bossAttr:r[2]||null,
+            gimmick:r[3]||null, uniqueGimmick:r[4]||null, attrEffect:r[5]||null, stageCount:r[6]||null };
         }
         const questIds=[...new Set(list.map(e=>e.questId))].sort((a,b)=>(a>b?1:-1));
         quests=questIds.map(id=>{
