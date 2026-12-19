@@ -160,7 +160,7 @@ function update(){
     allies.forEach(a=>{ a.vx=0; a.vy=0; a.moving=false; }); // 配置は前ステージ突破時のまま
     ball=allies[allyIndex]; heart=null; effects=[]; hitLog=[]; pendingNextStage=false; stageBannerT=90; heartTurnStart(); }
   if(pendingClear && !cleared && !ball.moving && enemies.every(e=>e.gone)){ cleared=true; heart=null; }
-  if(bossShake.t>0){ bossShake.t--; const e=bossShake.enemy; let nx=e.x+(e.homeX-e.x)*0.3, ny=e.y+(e.homeY-e.y)*0.3; if(bossShake.t===0){nx=e.homeX;ny=e.homeY;} moveEnemy(e,nx,ny); }
+  if(bossShake.t>0){ bossShake.t--; const e=bossShake.enemy; const rs=CONFIG.hitbackReturnSpeed??0.3; let nx=e.x+(e.homeX-e.x)*rs, ny=e.y+(e.homeY-e.y)*rs; // シート「ヒットバック戻り速度」 if(bossShake.t===0){nx=e.homeX;ny=e.homeY;} moveEnemy(e,nx,ny); }
   // ヒットバック: 敵の当たり判定がわずかに揺れ動く
   if(hitstop>0){ hitstop--; } // クリティカル硬直: 物理だけ止めて描画は続ける
   else if(ball.moving){
@@ -371,6 +371,7 @@ fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrEL
     if(map['判定ピクセル']!=null){ CELL = map['判定ピクセル']; buildBossCells(); }
     if(map['ヒットバック量']!=null) CONFIG.hitbackAmount = map['ヒットバック量'];
     if(map['ヒットバック最低速度']!=null) CONFIG.hitbackMinSpeed = map['ヒットバック最低速度'];
+    if(map['ヒットバック戻り速度']!=null) CONFIG.hitbackReturnSpeed = map['ヒットバック戻り速度']; // 1フレームで元の位置へ戻る割合（0.3=毎フレーム残りの3割）
     { const v=map['クリティカル確率(%)']??map['クリティカル確率']; if(v!=null) CONFIG.critRate = Math.min(1, Math.max(0, v/100)); } // シートは%表記固定（1=1%、10=10%、100=100%）
     if(map['クリティカル硬直']!=null) CONFIG.critHitstop = map['クリティカル硬直']; // シートに「クリティカル硬直」(フレーム数)を足すと直接参照される。既定6フレーム≒0.1秒
     if(map['クリティカル倍率']!=null) CONFIG.critMultiplier = map['クリティカル倍率']; // シート「クリティカル倍率」を直接参照。既定7.5
