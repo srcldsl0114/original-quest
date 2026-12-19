@@ -160,7 +160,7 @@ function update(){
     allies.forEach(a=>{ a.vx=0; a.vy=0; a.moving=false; }); // 配置は前ステージ突破時のまま
     ball=allies[allyIndex]; heart=null; effects=[]; hitLog=[]; pendingNextStage=false; stageBannerT=90; heartTurnStart(); }
   if(pendingClear && !cleared && !ball.moving && enemies.every(e=>e.gone)){ cleared=true; heart=null; }
-  if(bossShake.t>0){ bossShake.t--; const e=bossShake.enemy; const rs=CONFIG.hitbackReturnSpeed??0.3; let nx=e.x+(e.homeX-e.x)*rs, ny=e.y+(e.homeY-e.y)*rs; // シート「ヒットバック戻り速度」 if(bossShake.t===0){nx=e.homeX;ny=e.homeY;} moveEnemy(e,nx,ny); }
+  if(bossShake.t>0){ bossShake.t--; const e=bossShake.enemy; const rs=CONFIG.hitbackReturnSpeed??0.3; let nx=e.x+(e.homeX-e.x)*rs, ny=e.y+(e.homeY-e.y)*rs; if(bossShake.t===0){nx=e.homeX;ny=e.homeY;} moveEnemy(e,nx,ny); }
   // ヒットバック: 敵の当たり判定がわずかに揺れ動く
   if(hitstop>0){ hitstop--; } // クリティカル硬直: 物理だけ止めて描画は続ける
   else if(ball.moving){
