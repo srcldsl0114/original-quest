@@ -88,7 +88,7 @@ function startQuest(id){
   const q=quests && quests.find(q=>String(q.id)===String(id)); if(!q) return;
   currentQuestId=q.id; stages=q.stages; stageIndex=0;
   enemies.length=0; enemies.push(...stages[0]); boss=enemies[0]; buildBossCells();
-  allies.forEach((a,i)=>{ a.x=80+i*80; a.y=H-60; a.vx=0; a.vy=0; a.moving=false; a.hp=a.maxHp; });
+  allies.forEach((a,i)=>{ a.x=W*(i+1)/(allies.length+1); a.y=H-60; a.vx=0; a.vy=0; a.moving=false; a.hp=a.maxHp; });
   for(const a of allies) for(const e of enemies){ if(Math.hypot(a.x-e.x,a.y-e.y)<e.r+R){ a.y=Math.min(H-R,e.y+e.r+R+4); } }
   myHp=allies.reduce((s,a)=>s+(a.hp||0),0); myMaxHp=allies.reduce((s,a)=>s+(a.maxHp||0),0);
   document.getElementById('mybar').style.width='100%'; document.getElementById('myhpnum').textContent=myHp.toLocaleString();
@@ -147,7 +147,7 @@ function update(){
     else { pendingClear=true; clearTurn=turn; } } // 全敵を倒した瞬間のターンを記録。消滅遅延の間にボールが止まってもターンが進まない
   if(pendingNextStage && !ball.moving && enemies.every(e=>e.gone)){
     stageIndex++; enemies.length=0; enemies.push(...stages[stageIndex]); boss=enemies[0]; buildBossCells();
-    allies.forEach((a,i)=>{ a.x=80+i*80; a.y=H-60; a.vx=0; a.vy=0; a.moving=false; });
+    allies.forEach((a,i)=>{ a.x=W*(i+1)/(allies.length+1); a.y=H-60; a.vx=0; a.vy=0; a.moving=false; });
     for(const a of allies) for(const e of enemies){ if(Math.hypot(a.x-e.x,a.y-e.y)<e.r+R){ a.y=Math.min(H-R,e.y+e.r+R+4); } }
     ball=allies[allyIndex]; heart=null; effects=[]; hitLog=[]; pendingNextStage=false; stageBannerT=90; heartTurnStart(); }
   if(pendingClear && !cleared && !ball.moving && enemies.every(e=>e.gone)){ cleared=true; heart=null; }
@@ -248,7 +248,7 @@ effects=effects.filter(ef=>ef.type!=='damage');  if(!pendingClear && !pendingNex
   else e.countdown--;
 }
 if(!pendingClear && !pendingNextStage && allies.every(a=>(a.hp||0)<=0)) gameOver=true; // 全滅でゲームオーバー（今まではHP0のままターンが回り続けた）
-if(!pendingClear && !pendingNextStage && !gameOver){ turn++; allyIndex=(allyIndex+1)%4; ball=allies[allyIndex]; heartTurnStart(); } // ターン開始時: 出現率で湧く／2ターンごとに成長
+if(!pendingClear && !pendingNextStage && !gameOver){ turn++; allyIndex=(allyIndex+1)%allies.length; ball=allies[allyIndex]; heartTurnStart(); } // ターン開始時: 出現率で湧く／2ターンごとに成長
 document.getElementById('mybar').style.width=(myHp/myMaxHp*100)+'%'; document.getElementById('myhpnum').textContent=myHp.toLocaleString();
 
 }
@@ -374,7 +374,18 @@ fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrEL
     if(map['レーザー太さ']!=null) CONFIG.laserWidth = map['レーザー太さ']; // 敵レーザーの基本太さ(px)。直径50の敵でこの太さ、敵の直径に比例。既定20
     if(heart){ const s=HEART_SIZES.find(s=>s.label===heart.size); if(s) heart.r=s.r; }
     if(!heart) heartTurnStart(); // シート読み込み後に出現率で判定し直す（読み込み前は既定値で判定してしまうため）
-    let hpSum=0; json.table.rows.slice(0,4).forEach((row,i)=>{ if(row.c[8]) allies[i].penetrate = row.c[8].v==='貫通'; if(row.c[4]) allies[i].speed=row.c[4].v; if(row.c[5]) allies[i].attack=row.c[5].v; if(row.c[7]){ allies[i].attr=row.c[7].v; allies[i].color={'火':'#ef5350','水':'#42a5f5','木':'#66bb6a','光':'#ffee58','闇':'#ab47bc'}[row.c[7].v]||allies[i].color; } if(row.c[6]){ allies[i].maxHp=row.c[6].v; allies[i].hp=row.c[6].v; hpSum+=row.c[6].v; } });
+    // 味方はシートの行数ぶん（キャラ追加可。仕様設定は10行目から）
+    const allyRows=[]; for(const row of json.table.rows){ if(row.c[4] && typeof row.c[4].v==='number') allyRows.push(row); else if(allyRows.length) break; }
+    if(allyRows.length){
+      allies=allyRows.map((row,i)=>{ const a={x:W*(i+1)/(allyRows.length+1),y:H-60,vx:0,vy:0,moving:false,hp:100000,maxHp:100000,color:['#ffd54f','#64b5f6','#81c784','#ba68c8'][i%4],penetrate:false};
+        if(row.c[8]) a.penetrate=row.c[8].v==='貫通';
+        a.speed=row.c[4].v; if(row.c[5]) a.attack=row.c[5].v;
+        if(row.c[7] && row.c[7].v){ a.attr=row.c[7].v; a.color={'火':'#ef5350','水':'#42a5f5','木':'#66bb6a','光':'#ffee58','闇':'#ab47bc'}[row.c[7].v]||a.color; }
+        if(row.c[6]){ const hp=parseFloat(row.c[6].v); if(!Number.isNaN(hp)){ a.maxHp=hp; a.hp=hp; } }
+        return a; });
+      allyIndex=0; ball=allies[0];
+    }
+    let hpSum=allies.reduce((s,a)=>s+(a.maxHp||0),0);
     if(hpSum){ myHp=hpSum; myMaxHp=hpSum; document.getElementById('myhpnum').textContent=myHp.toLocaleString(); }
     buildBossCells();
   }).catch(()=>{});
