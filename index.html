@@ -13,6 +13,7 @@
 <div style="width:400px;height:12px;background:#333"><div id="bossbar" style="height:100%;background:#fdd835;width:100%"></div></div>
 <div style="width:400px;max-width:96vw;display:flex;align-items:center;gap:10px">
 <button id="questBtn" style="display:none;padding:6px 14px;font-size:14px">クエスト選択</button>
+<button id="resetBtn" style="display:none;padding:6px 14px;font-size:14px">リセット</button>
 <div id="stageLabel" style="text-align:left;font-weight:bold;font-size:14px;min-height:18px"></div>
 </div>
 <div style="position:relative;width:400px;max-width:96vw">
@@ -452,6 +453,7 @@ fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrEL
         const param=new URLSearchParams(location.search).get('quest');
         startQuest(param!=null && quests.some(q=>String(q.id)===param) ? param : quests[0].id);
         { const btn=document.getElementById('questBtn'); btn.style.display='block'; btn.onclick=showQuestSelect;
+          const rbtn=document.getElementById('resetBtn'); rbtn.style.display='block'; rbtn.onclick=()=>{ if(currentQuestId!=null) startQuest(currentQuestId); }; // そのクエストを最初から
           if(param==null && quests.length>1) showQuestSelect(); } // ?quest=ID 指定時とクエスト1つだけのときは選択画面を出さない
         for(const a of allies) for(const e of enemies){ if(Math.hypot(a.x-e.x,a.y-e.y)<e.r+R){ a.y=Math.min(H-R,e.y+e.r+R+4); } }
       }
