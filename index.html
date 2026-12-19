@@ -324,7 +324,6 @@ function step(){
       if(gy<R||gy>H-R){ gy=Math.max(R,Math.min(H-R,gy)); ctx.lineTo(gx,gy); if(reflected)break; vy*=-1; reflected=true; }
       const contact=ball.penetrate?null:hitBoss(gx,gy,gx-vx,gy-vy); // 貫通キャラのガイドは敵で折れない
       if(contact){
-        if(reflected)break;
         const dot=vx*contact.normal.x+vy*contact.normal.y;
         if(dot<0){ vx-=2*dot*contact.normal.x; vy-=2*dot*contact.normal.y; }
         reflected=true; ctx.lineTo(gx,gy); gx+=vx*2; gy+=vy*2;
