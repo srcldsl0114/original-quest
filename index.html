@@ -65,7 +65,7 @@ function hitBoss(x, y, prevX, prevY) {
   let best=null, bestD=Infinity;
   const LIM = MYHIT + CELL + 1; // これより遠いセルは判定に入り得ない
   for (const e of enemies) {
-    if (!e.cells || e.gone) continue; // 消滅遅延中は判定自体も残る（反射はするがダメージは入らない）
+    if (!e.cells || e.gone || e.noHitT>0) continue; // 当たった次のフレームは判定を消す // 消滅遅延中は判定自体も残る（反射はするがダメージは入らない）
     if (Math.hypot(x-e.x, y-e.y) > e.r + MYHIT + 1) continue; // 敵ごと丸ごとスキップ
     for (const c of e.cells) {
       if(Math.abs(c.x-x)>LIM||Math.abs(c.y-y)>LIM) continue;
@@ -75,8 +75,8 @@ function hitBoss(x, y, prevX, prevY) {
     }
   }
   if(bestD>=MYHIT) return null;
-  // 入ってきた方向の面を法線にする（上から当たれば上へ跳ねる）※元の方式。薄くかすったときだけ放射反射（イレバン防止）
-  if(REFLECT_MODE==='radial' || prevX==null || bestD>MYHIT-5){
+  // 入ってきた方向の面を法線にする（上から当たれば上へ跳ねる）※元の方式
+  if(REFLECT_MODE==='radial' || prevX==null){
     const dx=best.x-best.enemy.x, dy=best.y-best.enemy.y, d=Math.hypot(dx,dy)||1;
     best.normal={x:dx/d,y:dy/d};
   } else if(Math.abs(y-prevY)>=Math.abs(x-prevX)) best.normal={x:0,y:y>prevY?-1:1};
@@ -150,6 +150,7 @@ cv.addEventListener('pointerup', () => {
   ball.moving=true; drag=null;
 });
 function update(){
+  for(const e of enemies) if(e.noHitT>0) e.noHitT--;
   if(turnWaitT>0){ turnWaitT--; if(turnWaitT<=0) endTurn(); }
   for(const e of enemies){ if(e.hp<=0 && !e.gone){ if(e.deathT==null){ e.deathT=CONFIG.enemyDeathDelay??30; effects.push({x:e.x,y:e.y,t:24,type:'deathburst',r:e.r,color:e.color}); } else if(e.deathT>0) e.deathT--; if(e.deathT<=0) e.gone=true; } }
   if(questReady && !pendingClear && !pendingNextStage && enemies.length>0 && enemies.every(e=>e.hp<=0)){
@@ -232,14 +233,9 @@ function update(){
         const d=Math.hypot(dx,dy)||1; dx/=d; dy/=d;
         const dot=ball.vx*dx+ball.vy*dy;
         if(dot<0){ ball.vx-=2*dot*dx; ball.vy-=2*dot*dy; }
-        // 面反射後も敵中心へ向かってたら、その成分だけ消して滑らせる（頭上を滑って沈み込むすり抜け防止）
-        { const e=contact.enemy; let rx=ball.x-e.x, ry=ball.y-e.y, rd=Math.hypot(rx,ry)||1; rx/=rd; ry/=rd;
-          const rdot=ball.vx*rx+ball.vy*ry;
-          if(rdot<0){ const sp0=Math.hypot(ball.vx,ball.vy); const tx=ball.vx-rdot*rx, ty=ball.vy-rdot*ry;
-            if(Math.hypot(tx,ty)<sp0*0.5){ ball.vx-=2*rdot*rx; ball.vy-=2*rdot*ry; } // 薄すぎる入射は面で跳ね返す（急停止も加速もしない）
-            else { ball.vx=tx; ball.vy=ty; } } }
         { const decel=(contact.enemy.hp>0 && contact.enemy.kankanUntil!=null && physFrame<=contact.enemy.kankanUntil) ? (CONFIG.kankanDecelerationRate??0.97) : CONFIG.enemyHitDecelerationRate;
           ball.vx*=decel; ball.vy*=decel; } // カンカン中は減速が緩む（シート「カンカン減速率」）
+        contact.enemy.noHitT=2; // 次のフレームだけ判定を消す（2にしておいてフレーム頭で減らす）
         ball.x=prevX; ball.y=prevY;
         { let guard=0; while(hitBoss(ball.x,ball.y,prevX,prevY)&&guard++<200){ const e=contact.enemy; let rx=ball.x-e.x, ry=ball.y-e.y, rd=Math.hypot(rx,ry)||1; ball.x+=rx/rd; ball.y+=ry/rd; } }
         break;
