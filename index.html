@@ -344,11 +344,22 @@ function step(){
     if(ef.type==='weak'){ ctx.fillStyle='rgba(255,235,59,'+Math.min(1,ef.t/20)+')'; ctx.font='bold 16px sans-serif'; ctx.textAlign='center'; ctx.fillText('弱点!',ef.x,ef.y); ef.t--; continue; }
     if(ef.type==='critburst'){ const pr=1-ef.t/30; ctx.strokeStyle='rgba(255,215,64,'+(ef.t/30)+')'; ctx.lineWidth=4; ctx.beginPath(); ctx.arc(ef.x,ef.y,ef.r+pr*40,0,Math.PI*2); ctx.stroke(); ctx.strokeStyle='rgba(255,255,255,'+(ef.t/30)+')'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(ef.x,ef.y,ef.r*0.6+pr*25,0,Math.PI*2); ctx.stroke(); ef.t--; continue; }
     const pr=1-ef.t/60, px=ef.x+(ef.tx-ef.x)*pr, py=ef.y+(ef.ty-ef.y)*pr;
-    if(ef.type&&ef.type.includes('レーザー')){ ctx.strokeStyle='rgba(255,50,50,'+(ef.t/60)+')'; ctx.lineWidth=ef.laserW??(CONFIG.laserWidth??20); ctx.beginPath(); ctx.moveTo(ef.x,ef.y); const dx=ef.tx-ef.x,dy=ef.ty-ef.y,dl=Math.hypot(dx,dy)||1;
-      if(ef.reflect){ ctx.lineTo(ef.reflect.x,ef.reflect.y); ctx.lineTo(ef.reflect.x+ef.reflect.vx*600,ef.reflect.y+ef.reflect.vy*600); }
-      else ctx.lineTo(ef.x+dx/dl*600,ef.y+dy/dl*600); ctx.stroke(); }
+    if(ef.type&&ef.type.includes('レーザー')){ // ビーム: 先端が伸びていき、後ろは消えていく
+      const dx=ef.tx-ef.x,dy=ef.ty-ef.y,dl=Math.hypot(dx,dy)||1, ux=dx/dl, uy=dy/dl;
+      const pts=ef.reflect?[{x:ef.x,y:ef.y},{x:ef.reflect.x,y:ef.reflect.y},{x:ef.reflect.x+ef.reflect.vx*600,y:ef.reflect.y+ef.reflect.vy*600}]
+                          :[{x:ef.x,y:ef.y},{x:ef.x+ux*600,y:ef.y+uy*600}];
+      const segLens=[]; let total=0; for(let i=1;i<pts.length;i++){ const l=Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y); segLens.push(l); total+=l; }
+      const head=pr*(total+220), tail=Math.max(0,head-220); // 先端位置と、消えていく後端
+      const pointAt=d=>{ let acc=0; for(let i=0;i<segLens.length;i++){ if(d<=acc+segLens[i]){ const f=segLens[i]?(d-acc)/segLens[i]:0;
+          return {x:pts[i].x+(pts[i+1].x-pts[i].x)*f, y:pts[i].y+(pts[i+1].y-pts[i].y)*f}; } acc+=segLens[i]; } return pts[pts.length-1]; };
+      const drawBeam=(width,style)=>{ ctx.strokeStyle=style; ctx.lineWidth=width; ctx.lineCap='round'; ctx.beginPath();
+        const a=pointAt(Math.min(tail,total)); ctx.moveTo(a.x,a.y);
+        let acc=0; for(let i=0;i<segLens.length;i++){ acc+=segLens[i]; if(acc>tail&&acc<head) ctx.lineTo(pts[i+1].x,pts[i+1].y); }
+        const b=pointAt(Math.min(head,total)); ctx.lineTo(b.x,b.y); ctx.stroke(); };
+      const w=ef.laserW??(CONFIG.laserWidth??20);
+      drawBeam(w,'rgba(255,50,50,0.35)'); drawBeam(w*0.55,'rgba(255,80,80,0.8)'); drawBeam(w*0.25,'rgba(255,255,255,0.95)'); }
     else if(ef.type==='拡散弾'){ ctx.fillStyle={'火':'#ef5350','水':'#42a5f5','木':'#66bb6a','光':'#ffee58','闇':'#ab47bc'}[ef.attr]||'#fff';
-      for(let k=0;k<8;k++){ const vx=Math.cos(k*Math.PI/4), vy=Math.sin(k*Math.PI/4), d=pr*450;
+      for(let k=0;k<8;k++){ const vx=Math.cos(k*Math.PI/4), vy=Math.sin(k*Math.PI/4), d=pr*200;
         ctx.beginPath(); ctx.arc(ef.x+vx*d,ef.y+vy*d,8,0,Math.PI*2); ctx.fill(); } }
     else if(ef.type==='爆発'){ ctx.strokeStyle='orange'; ctx.lineWidth=4; ctx.beginPath(); ctx.arc(ef.x,ef.y,ef.r*(CONFIG.explosionRate||2.5)*pr,0,Math.PI*2); ctx.stroke(); }
     else { ctx.fillStyle='rgba(255,80,80,0.9)'; ctx.beginPath(); ctx.arc(px,py,8,0,Math.PI*2); ctx.fill(); }
