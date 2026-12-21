@@ -484,7 +484,7 @@ fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrEL
     const rows=json.table.rows.map(r=>r.c.map(c=>c?c.v:null));
     const start=rows.findIndex(r=>r[0]==='名前');
     if(start>=0){
-      const list=rows.slice(start+1).filter(r=>r[0]&&typeof r[1]==='number').map(r=>({
+      const list=rows.slice(start+1).filter(r=>r[0]&&typeof r[1]==='number'&&typeof r[14]==='number'&&r[14]>=1&&typeof r[15]==='number'&&r[15]>=1) // ステージ・クエストIDがちゃんと数字で割り振られていない敵は表示しない.map(r=>({
         name:r[0], r:r[1]/2, x:(typeof r[2]==='number'?r[2]+W/2:W/2), y:(typeof r[3]==='number'?H/2-r[3]:H/2), hp:r[4], maxHp:r[4], // シートのX/Yは画面中心が原点（右・上がプラス）
          attack:r[6]||5000, attackType:r[7], attackTarget:r[9]||null, attackAmount:typeof r[10]==='number'?r[10]:null, effectTurns:typeof r[11]==='number'?r[11]:null, // J対象 K量 L効果ターン
         attackTurn:r[12]||2, waitTurn:r[13]||r[12]||2, countdown:r[12]||2,
