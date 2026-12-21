@@ -106,7 +106,8 @@ function startQuest(id){
   currentQuestId=q.id; stages=q.stages; stageIndex=0;
   for(const g of stages) for(const e of g){ e.hp=e.maxHp; e.gone=false; e.deathT=null; e.inside=false; e.hitCd=0; e.turnDmg=0; e.countdown=e.attackTurn; (e.attacks||[]).forEach(a=>a.countdown=a.attackTurn); if(e.homeX!=null){ e.x=e.homeX; e.y=e.homeY; } } // リセット用に敵を初期状態へ
   enemies.length=0; enemies.push(...stages[0]); boss=enemies.find(e=>e.isBoss)||enemies[0]; buildBossCells(); rollWeak();
-  allies.forEach((a,i)=>{ a.x=W*(i+1)/(allies.length+1); a.y=H/2-(-170+(Math.random()*40-20)); // 初期位置Yは中心原点-170基準で±20ランダム a.vx=0; a.vy=0; a.moving=false; a.hp=a.maxHp; }); // 初期位置は上下にずらす
+  allies.forEach((a,i)=>{ a.x=W*(i+1)/(allies.length+1); a.y=H/2-(-170+(Math.random()*40-20)); a.vx=0; // 初期位置Yは中心原点-170基準で±20ランダム
+ a.vy=0; a.moving=false; a.hp=a.maxHp; }); // 初期位置は上下にずらす
   for(const a of allies) for(const e of enemies){ if(Math.hypot(a.x-e.x,a.y-e.y)<e.r+R){ a.y=Math.min(H-R,e.y+e.r+R+4); } }
   myHp=allies.reduce((s,a)=>s+(a.hp||0),0); myMaxHp=allies.reduce((s,a)=>s+(a.maxHp||0),0);
   document.getElementById('mybar').style.width='100%'; document.getElementById('myhpnum').textContent=myHp.toLocaleString();
