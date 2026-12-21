@@ -479,7 +479,8 @@ fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrEL
         attr:r[5]||null, // F列「属性」
         isBoss:String(r[0]).includes('ボス'), // A列の名前でボス／ザコ判別
         weakDirs:String(r[16]||'').split('').filter(c=>['上','下','左','右'].includes(c)), // Q列「弱点位置」上下左右。複数書くとターンごとにランダム。空欄は弱点なし
-        weakSize:typeof r[17]==='number'?r[17]:20, weakRate:typeof r[18]==='number'?r[18]:2 // R列 弱点サイズ（直径）、S列 弱点倍率
+        weakSize:typeof r[17]==='number'?r[17]:20, weakRate:typeof r[18]==='number'?r[18]:2, // R列 弱点サイズ（直径）、S列 弱点倍率
+        enemyId:r[19]||null // T列「内部番号」クエスト-ステージ-連番
       }));
       if(list.length){
         // クエスト情報表（シート上部）とクエストIDでリンク
