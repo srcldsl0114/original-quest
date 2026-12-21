@@ -227,8 +227,8 @@ function update(){
         myHp=allies.reduce((s,a)=>s+(a.hp||0),0);
         effects.push({x:heart.x,y:heart.y-14,t:50,dmg:heal,type:'heal'});
         document.getElementById('mybar').style.width=(myHp/myMaxHp*100)+'%'; document.getElementById('myhpnum').textContent=myHp.toLocaleString();
-        heart=null; }
-      if(shoe && Math.hypot(ball.x-shoe.x,ball.y-shoe.y)<R+shoe.r){ ball.vx*=2; ball.vy*=2; shoe=null; } // 靴: とった瞬間のスピード100%アップ
+        heart=null; hitstop=Math.max(hitstop,3); }
+      if(shoe && Math.hypot(ball.x-shoe.x,ball.y-shoe.y)<R+shoe.r){ ball.vx*=2; ball.vy*=2; shoe=null; hitstop=Math.max(hitstop,3); } // 靴: とった瞬間のスピード100%アップ
       for(const a of allies){ if(a===ball) continue; const dx=a.x-ball.x, dy=a.y-ball.y, d=Math.hypot(dx,dy);
         if(d<2*R&&d>0){
           if((a.pushCd||0)<=0){ const sp=0.5; a.pushVx=dx/d*sp; a.pushVy=dy/d*sp; a.pushLeft=2*R*3/4*1.4; a.pushCd=15; } } } // 味方を押す
