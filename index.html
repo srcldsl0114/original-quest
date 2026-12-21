@@ -340,7 +340,7 @@ myHp=allies.reduce((s,a)=>s+(a.hp||0),0); if(!pendingClear && !pendingNextStage)
         buildBossCells(); pushOutAllies(); } // 蘇生で埋まった味方を追い出す
       atk.countdown=atk.waitTurn??atk.attackTurn??2; continue; }
     const dmgTotal=(e.attack||5000)*hits;
-    if(dmgTotal>0){ effects.push({x:e.x,y:e.y,t:60,delay:(atkIdx++)*(CONFIG.attackInterval||30),tx:near.x,ty:near.y,dmg:dmgTotal,type:type,r:e.r,attr:e.attr,reflect,laserW:(CONFIG.laserWidth??20)*(e.r*2/50)}); { let rest=dmgTotal, alive=allies.filter(a=>(a.hp||0)>0); while(rest>0&&alive.length){ const share=Math.ceil(rest/alive.length); let dealt=0; for(const a of alive){ const cut=Math.min(a.hp,share,rest-dealt); a.hp-=cut; dealt+=cut; if(dealt>=rest)break; } rest-=dealt; alive=allies.filter(a=>(a.hp||0)>0); if(dealt===0)break; } myHp=allies.reduce((s,a)=>s+(a.hp||0),0); } } atk.countdown=atk.waitTurn??atk.attackTurn??2; } // ダメージは生存味方で均等割りし、倒れた味方の分は残りに再配分（合計が目減りしない）
+    if(dmgTotal>0){ effects.push({x:e.x,y:e.y,t:type==='拡散弾'?180:60,t0:type==='拡散弾'?180:60,delay:(atkIdx++)*(CONFIG.attackInterval||30),tx:near.x,ty:near.y,dmg:dmgTotal,type:type,r:e.r,attr:e.attr,reflect,laserW:(CONFIG.laserWidth??20)*(e.r*2/50)}); { let rest=dmgTotal, alive=allies.filter(a=>(a.hp||0)>0); while(rest>0&&alive.length){ const share=Math.ceil(rest/alive.length); let dealt=0; for(const a of alive){ const cut=Math.min(a.hp,share,rest-dealt); a.hp-=cut; dealt+=cut; if(dealt>=rest)break; } rest-=dealt; alive=allies.filter(a=>(a.hp||0)>0); if(dealt===0)break; } myHp=allies.reduce((s,a)=>s+(a.hp||0),0); } } atk.countdown=atk.waitTurn??atk.attackTurn??2; } // ダメージは生存味方で均等割りし、倒れた味方の分は残りに再配分（合計が目減りしない）
   else atk.countdown--; } }
 if(!pendingClear && !pendingNextStage && allies.every(a=>(a.hp||0)<=0)) gameOver=true; // 全滅でゲームオーバー（今まではHP0のままターンが回り続けた）
 if(!pendingClear && !pendingNextStage && !gameOver){ turn++; allyIndex=(allyIndex+1)%allies.length; ball=allies[allyIndex]; heartTurnStart(); } // ターン開始時: 出現率で湧く／2ターンごとに成長
@@ -400,7 +400,14 @@ function step(){
       if(ef.reflect){ ctx.lineTo(ef.reflect.x,ef.reflect.y); ctx.lineTo(ef.reflect.x+ef.reflect.vx*600,ef.reflect.y+ef.reflect.vy*600); }
       else ctx.lineTo(ef.x+dx/dl*600,ef.y+dy/dl*600); ctx.stroke(); }
     else if(ef.type==='拡散弾'){ ctx.fillStyle={'火':'#ef5350','水':'#42a5f5','木':'#66bb6a','光':'#ffee58','闇':'#ab47bc'}[ef.attr]||'#fff';
-      for(let k=0;k<8;k++){ const vx=Math.cos(k*Math.PI/4), vy=Math.sin(k*Math.PI/4), d=pr*200;
+      const elapsed=(ef.t0??60)-ef.t;
+      for(let k=0;k<8;k++){ const vx=Math.cos(k*Math.PI/4), vy=Math.sin(k*Math.PI/4), d=elapsed*5;
+        let maxD=Infinity; // 画面端か味方に触れるまで
+        if(vx>0)maxD=Math.min(maxD,(W-ef.x)/vx); if(vx<0)maxD=Math.min(maxD,-ef.x/vx);
+        if(vy>0)maxD=Math.min(maxD,(H-ef.y)/vy); if(vy<0)maxD=Math.min(maxD,-ef.y/vy);
+        for(const a of allies){ const px=a.x-ef.x, py=a.y-ef.y, proj=px*vx+py*vy;
+          if(proj>0&&Math.abs(px*vy-py*vx)<=R+8) maxD=Math.min(maxD,proj); }
+        if(d>maxD) continue;
         ctx.beginPath(); ctx.arc(ef.x+vx*d,ef.y+vy*d,8,0,Math.PI*2); ctx.fill(); } }
     else if(ef.type==='爆発'){ ctx.strokeStyle='orange'; ctx.lineWidth=4; ctx.beginPath(); ctx.arc(ef.x,ef.y,ef.r*(CONFIG.explosionRate||2.5)*pr,0,Math.PI*2); ctx.stroke(); }
     else { ctx.fillStyle=ef.type==='毒'?'rgba(186,104,200,0.9)':'rgba(255,80,80,0.9)'; ctx.beginPath(); ctx.arc(px,py,8,0,Math.PI*2); ctx.fill(); }
