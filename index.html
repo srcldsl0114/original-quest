@@ -195,6 +195,11 @@ function update(){
     ball=allies[allyIndex]; heart=null; effects=[]; hitLog=[]; pendingNextStage=false; stageBannerT=90; mapClearHeal(); heartTurnStart(); }
   if(pendingClear && !cleared && !ball.moving && enemies.every(e=>e.gone)){ cleared=true; heart=null; }
   if(bossShake.t>0){ bossShake.t--; const e=bossShake.enemy; const rs=CONFIG.hitbackReturnSpeed??0.3; let nx=e.x+(e.homeX-e.x)*rs, ny=e.y+(e.homeY-e.y)*rs; if(bossShake.t===0){nx=e.homeX;ny=e.homeY;} moveEnemy(e,nx,ny); }
+  // 味方に触れたら味方が滑らかに動く（反射ヒットバックと同じく当たった点から中心方向へ）
+  for(const a of allies){ if(a===ball) continue; if(a.pushCd>0)a.pushCd--;
+    if(a.pushVx||a.pushVy){ a.x+=a.pushVx||0; a.y+=a.pushVy||0; a.pushVx*=0.9; a.pushVy*=0.9;
+      a.x=Math.max(R,Math.min(W-R,a.x)); a.y=Math.max(R,Math.min(H-R,a.y));
+      if(Math.hypot(a.pushVx,a.pushVy)<0.1){a.pushVx=0;a.pushVy=0;} } }
   // ヒットバック: 敵の当たり判定がわずかに揺れ動く
   if(hitstop>0){ hitstop--; } // クリティカル硬直: 物理だけ止めて描画は続ける
   else if(ball.moving){
@@ -218,6 +223,8 @@ function update(){
         effects.push({x:heart.x,y:heart.y-14,t:50,dmg:heal,type:'heal'});
         document.getElementById('mybar').style.width=(myHp/myMaxHp*100)+'%'; document.getElementById('myhpnum').textContent=myHp.toLocaleString();
         heart=null; }
+      for(const a of allies){ if(a===ball||(a.pushCd||0)>0) continue; const dx=a.x-ball.x, dy=a.y-ball.y, d=Math.hypot(dx,dy);
+        if(d<2*R&&d>0){ const sp=Math.min(Math.hypot(ball.vx,ball.vy)*0.5,8); a.pushVx=dx/d*sp; a.pushVy=dy/d*sp; a.pushCd=15; } } // 味方を押す
       const contact=hitBoss(ball.x,ball.y,prevX,prevY);
       if(contact && (ball.penetrate ? !contact.enemy.inside : (ball.vx*contact.normal.x+ball.vy*contact.normal.y<0 || !contact.enemy.inside || (ball.x-contact.enemy.x)*ball.vx+(ball.y-contact.enemy.y)*ball.vy<0))){
         // 判定が消えてるわけじゃない: 頭上でカンカンすると離れる前に戻ってきて、insideフラグで反射まで止まってすり抜けてた。反射・押し出しは常に行い、ダメージだけ新規接触でゲートする
