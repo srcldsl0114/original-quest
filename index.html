@@ -361,7 +361,7 @@ function step(){
     ctx.fillText(String(Math.min(...(e.attacks&&e.attacks.length?e.attacks.map(a=>a.countdown??a.attackTurn??2):[e.countdown??e.attackTurn??2]))), e.x, e.y+7); }
   if(boss) document.getElementById('bossbar').style.width=(Math.max(0,Math.min(1,boss.hp/boss.maxHp))*100)+'%';
   { const q=quests&&quests.find(q=>String(q.id)===String(currentQuestId));
-    document.getElementById('stageLabel').textContent=(q?('ID '+q.id+' '+(q.name||'')):'')+(stages?('　STAGE '+(stageIndex+1)+' / '+stages.length):''); }
+    document.getElementById('stageLabel').textContent=(q?(q.name||''):'')+(stages?('　STAGE '+(stageIndex+1)+' / '+stages.length):''); }
   if(stageBannerT>0){ stageBannerT--; ctx.fillStyle='rgba(0,0,0,0.45)'; ctx.fillRect(0,H/2-34,W,68); ctx.fillStyle='#ffd740'; ctx.font='bold 30px sans-serif'; ctx.textAlign='center'; ctx.fillText('STAGE '+(stageIndex+1),W/2,H/2+10); }
   if(drag && Math.hypot(drag.x-ball.x,drag.y-ball.y)>=10){
     // 見かけ上の矢印: 引っ張りと逆方向（発射方向）を示す。長さは引っ張り量に比例
