@@ -104,7 +104,7 @@ let quests=null, currentQuestId=null, selectingQuest=false; // クエスト: 敵
 function startQuest(id){
   const q=quests && quests.find(q=>String(q.id)===String(id)); if(!q) return;
   currentQuestId=q.id; stages=q.stages; stageIndex=0;
-  for(const g of stages) for(const e of g){ e.hp=e.maxHp; e.gone=false; e.deathT=null; e.inside=false; e.hitCd=0; e.turnDmg=0; e.countdown=e.attackTurn; if(e.homeX!=null){ e.x=e.homeX; e.y=e.homeY; } } // リセット用に敵を初期状態へ
+  for(const g of stages) for(const e of g){ e.hp=e.maxHp; e.gone=false; e.deathT=null; e.inside=false; e.hitCd=0; e.turnDmg=0; e.countdown=e.attackTurn; (e.attacks||[]).forEach(a=>a.countdown=a.attackTurn); if(e.homeX!=null){ e.x=e.homeX; e.y=e.homeY; } } // リセット用に敵を初期状態へ
   enemies.length=0; enemies.push(...stages[0]); boss=enemies.find(e=>e.isBoss)||enemies[0]; buildBossCells(); rollWeak();
   allies.forEach((a,i)=>{ a.x=W*(i+1)/(allies.length+1); a.y=H-60-(i%2)*25; a.vx=0; a.vy=0; a.moving=false; a.hp=a.maxHp; }); // 初期位置は上下にずらす
   for(const a of allies) for(const e of enemies){ if(Math.hypot(a.x-e.x,a.y-e.y)<e.r+R){ a.y=Math.min(H-R,e.y+e.r+R+4); } }
@@ -276,15 +276,24 @@ function update(){
     }
   }
 }
+function pushOutAllies(){ // 敵と重なった味方を、重ならない一番近い場所へ寄せる（次ステージ進んだ時と同じ仕様）
+  allies.forEach(a=>{ const hit=enemies.filter(e=>e.hp>0&&!e.gone&&Math.hypot(a.x-e.x,a.y-e.y)<e.r+R);
+    if(hit.length){ let best=null, bd=Infinity;
+      for(const e of hit) for(let i=0;i<720;i++){ const th=i/720*Math.PI*2;
+        const x=e.x+Math.cos(th)*(e.r+R+1), y=e.y+Math.sin(th)*(e.r+R+1);
+        if(x<R||x>W-R||y<R||y>H-R) continue;
+        if(enemies.some(o=>o.hp>0&&!o.gone&&Math.hypot(x-o.x,y-o.y)<o.r+R)) continue;
+        const d=Math.hypot(x-a.x,y-a.y); if(d<bd-1e-9){ bd=d; best={x,y}; } }
+      if(best){ a.x=best.x; a.y=best.y; } } }); }
 function endTurn(){ rollWeak(); // 敵ターン→ターン切り替え（ボール停止＋待ちフレーム後に呼ばれる）
 // 敵ターン: 生きてる敵が攻撃してくる（全敵HP0ならクリア待ちなので敵ターンもターン進行もしない）
 effects=effects.filter(ef=>ef.type!=='damage'); let atkIdx=0;
 if(!pendingClear && !pendingNextStage) for(const a of allies){ if(a.poison&&a.poison.turns>0&&(a.hp||0)>0){ a.hp=Math.max(0,a.hp-a.poison.dmg); effects.push({x:a.x,y:a.y-20,t:50,dmg:a.poison.dmg,type:'poison'}); a.poison.turns--; } } // 毒ダメージ
 myHp=allies.reduce((s,a)=>s+(a.hp||0),0); if(!pendingClear && !pendingNextStage) for(const e of enemies){ e.turnDmg=0; if(e.hp<=0) continue; if(allies.every(a=>(a.hp||0)<=0)) break;
-  e.countdown??=e.attackTurn??2;
-  if(e.countdown<=1){ const near=allies.reduce((a,b)=>Math.hypot(b.x-e.x,b.y-e.y)<Math.hypot(a.x-e.x,a.y-e.y)?b:a,allies[0]);
+  for(const atk of (e.attacks&&e.attacks.length?e.attacks:[{type:e.attackType,target:e.attackTarget,amount:e.attackAmount,effectTurns:e.effectTurns,attackTurn:e.attackTurn,waitTurn:e.waitTurn,countdown:e.countdown}])){ atk.countdown??=atk.attackTurn??2;
+  if(atk.countdown<=1){ const near=allies.reduce((a,b)=>Math.hypot(b.x-e.x,b.y-e.y)<Math.hypot(a.x-e.x,a.y-e.y)?b:a,allies[0]);
     // 当たった味方の人数分ダメージ（2体当たれば倍）
-    const type=e.attackType||''; let hits=1, reflect=null;
+    const type=atk.type||''; let hits=1, reflect=null;
     if(type.includes('レーザー')){ const dx=near.x-e.x, dy=near.y-e.y, dl=Math.hypot(dx,dy)||1, ux=dx/dl, uy=dy/dl, half=(CONFIG.laserWidth??20)*(e.r*2/50)/2+R; // レーザー太さ=シート値が直径50の敵での太さで、敵の直径に比例
       const segHit=(x0,y0,vx,vy)=>allies.filter(a=>{ const px=a.x-x0, py=a.y-y0; return px*vx+py*vy>0 && Math.abs(px*vy-py*vx)<=half; });
       let hitSet=new Set(segHit(e.x,e.y,ux,uy));
@@ -298,9 +307,9 @@ myHp=allies.reduce((s,a)=>s+(a.hp||0),0); if(!pendingClear && !pendingNextStage)
     else if(type.includes('爆発')){ const rad=e.r*(CONFIG.explosionRate||2.5)+R;
       hits=allies.filter(a=>Math.hypot(a.x-e.x,a.y-e.y)<=rad).length; }
     if(type==='毒'||type==='回復'||type==='復活'||type==='何もしない'){
-      const amt=e.attackAmount, tgt=e.attackTarget||'';
+      const amt=atk.amount, tgt=atk.target||'';
       if(type==='毒'){ const targets=tgt.includes('近い')?[near]:allies.filter(a=>(a.hp||0)>0);
-        for(const a of targets) a.poison={dmg:amt??e.attack??1000, turns:e.effectTurns??3};
+        for(const a of targets) a.poison={dmg:amt??e.attack??1000, turns:atk.effectTurns??3};
         effects.push({x:e.x,y:e.y,t:60,delay:(atkIdx++)*(CONFIG.attackInterval||30),tx:near.x,ty:near.y,dmg:0,type:'毒',r:e.r}); }
       else if(type==='回復'){ let targets=[e];
         if(/\d+q\d+s\d+/i.test(tgt)) targets=enemies.filter(o=>tgt.split(/[,、]/).map(x=>x.trim().toLowerCase()).includes(String(o.enemyId).toLowerCase())&&o.hp>0); // 内部番号指定
@@ -315,14 +324,13 @@ myHp=allies.reduce((s,a)=>s+(a.hp||0),0); if(!pendingClear && !pendingNextStage)
         if(tgt.includes('ボス')) targets=targets.filter(o=>o.isBoss);
         else if(tgt.includes('ザコ')) targets=targets.filter(o=>!o.isBoss);
         if(tgt.includes('単体')) targets=targets.slice(0,1); // 単体: 盤面にいない最初に書かれた方だけ。全員: 書かれた全員
-        for(const o of targets){ o.hp=o.maxHp; o.gone=false; // 蘇生時はHP100% o.deathT=null; o.countdown=o.attackTurn;
+        for(const o of targets){ o.hp=o.maxHp; o.gone=false; o.deathT=null; (o.attacks||[]).forEach(a=>a.countdown=a.attackTurn); // 蘇生時はHP100%
           effects.push({x:o.x,y:o.y-o.r-10,t:50,delay:(atkIdx++)*(CONFIG.attackInterval||30),dmg:o.hp,type:'heal'}); }
-        buildBossCells(); }
-      e.countdown=e.waitTurn??e.attackTurn??2; continue; }
+        buildBossCells(); pushOutAllies(); } // 蘇生で埋まった味方を追い出す
+      atk.countdown=atk.waitTurn??atk.attackTurn??2; continue; }
     const dmgTotal=(e.attack||5000)*hits;
-    if(dmgTotal>0){ effects.push({x:e.x,y:e.y,t:60,delay:(atkIdx++)*(CONFIG.attackInterval||30),tx:near.x,ty:near.y,dmg:dmgTotal,type:e.attackType,r:e.r,attr:e.attr,reflect,laserW:(CONFIG.laserWidth??20)*(e.r*2/50)}); { let rest=dmgTotal, alive=allies.filter(a=>(a.hp||0)>0); while(rest>0&&alive.length){ const share=Math.ceil(rest/alive.length); let dealt=0; for(const a of alive){ const cut=Math.min(a.hp,share,rest-dealt); a.hp-=cut; dealt+=cut; if(dealt>=rest)break; } rest-=dealt; alive=allies.filter(a=>(a.hp||0)>0); if(dealt===0)break; } myHp=allies.reduce((s,a)=>s+(a.hp||0),0); } } e.countdown=e.waitTurn??e.attackTurn??2; } // ダメージは生存味方で均等割りし、倒れた味方の分は残りに再配分（合計が目減りしない）
-  else e.countdown--;
-}
+    if(dmgTotal>0){ effects.push({x:e.x,y:e.y,t:60,delay:(atkIdx++)*(CONFIG.attackInterval||30),tx:near.x,ty:near.y,dmg:dmgTotal,type:type,r:e.r,attr:e.attr,reflect,laserW:(CONFIG.laserWidth??20)*(e.r*2/50)}); { let rest=dmgTotal, alive=allies.filter(a=>(a.hp||0)>0); while(rest>0&&alive.length){ const share=Math.ceil(rest/alive.length); let dealt=0; for(const a of alive){ const cut=Math.min(a.hp,share,rest-dealt); a.hp-=cut; dealt+=cut; if(dealt>=rest)break; } rest-=dealt; alive=allies.filter(a=>(a.hp||0)>0); if(dealt===0)break; } myHp=allies.reduce((s,a)=>s+(a.hp||0),0); } } atk.countdown=atk.waitTurn??atk.attackTurn??2; } // ダメージは生存味方で均等割りし、倒れた味方の分は残りに再配分（合計が目減りしない）
+  else atk.countdown--; } }
 if(!pendingClear && !pendingNextStage && allies.every(a=>(a.hp||0)<=0)) gameOver=true; // 全滅でゲームオーバー（今まではHP0のままターンが回り続けた）
 if(!pendingClear && !pendingNextStage && !gameOver){ turn++; allyIndex=(allyIndex+1)%allies.length; ball=allies[allyIndex]; heartTurnStart(); } // ターン開始時: 出現率で湧く／2ターンごとに成長
 document.getElementById('mybar').style.width=(myHp/myMaxHp*100)+'%'; document.getElementById('myhpnum').textContent=myHp.toLocaleString();
@@ -350,7 +358,7 @@ function step(){
         for(let k=0;k<3;k++){ const a=s*ang+k*Math.PI*2/3, px=wp.x+Math.cos(a)*wr, py=wp.y+Math.sin(a)*wr; if(k===0)ctx.moveTo(px,py); else ctx.lineTo(px,py); }
         ctx.closePath(); ctx.stroke(); } } }
     ctx.fillStyle='red'; ctx.font='bold 20px sans-serif'; ctx.textAlign='center';
-    ctx.fillText(String(e.countdown??e.attackTurn??2), e.x, e.y+7); }
+    ctx.fillText(String(Math.min(...(e.attacks&&e.attacks.length?e.attacks.map(a=>a.countdown??a.attackTurn??2):[e.countdown??e.attackTurn??2]))), e.x, e.y+7); }
   if(boss) document.getElementById('bossbar').style.width=(Math.max(0,Math.min(1,boss.hp/boss.maxHp))*100)+'%';
   { const q=quests&&quests.find(q=>String(q.id)===String(currentQuestId));
     document.getElementById('stageLabel').textContent=(q?('ID '+q.id+' '+(q.name||'')):'')+(stages?('　STAGE '+(stageIndex+1)+' / '+stages.length):''); }
@@ -416,7 +424,7 @@ fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrEL
     // 要決定: シート「ボール直径」60 は未使用。コードとREADMEは30（R=15）で、シート「自分の判定」15とも30の方が整合する。
     if(map['スピード']!=null) CONFIG.speed = map['スピード'];
     if(map['自分の判定']!=null) MYHIT = map['自分の判定'];
-    if(map['判定ピクセル']!=null){ CELL = map['判定ピクセル']; buildBossCells(); }
+    if(map['判定ピクセル']!=null){ CELL = map['判定ピクセル']; buildBossCells(); pushOutAllies(); } // 蘇生で埋まった味方を追い出す
     if(map['ヒットバック量']!=null) CONFIG.hitbackAmount = map['ヒットバック量'];
     if(map['ヒットバック最低速度']!=null) CONFIG.hitbackMinSpeed = map['ヒットバック最低速度'];
     if(map['ヒットバック戻り速度']!=null) CONFIG.hitbackReturnSpeed = map['ヒットバック戻り速度']; // 1フレームで元の位置へ戻る割合（0.3=毎フレーム残りの3割）
@@ -484,7 +492,10 @@ fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrEL
         isBoss:String(r[0]).includes('ボス'), // A列の名前でボス／ザコ判別
         weakDirs:String(r[16]||'').split('').filter(c=>['上','下','左','右'].includes(c)), // Q列「弱点位置」上下左右。複数書くとターンごとにランダム。空欄は弱点なし
         weakSize:typeof r[17]==='number'?r[17]:20, weakRate:typeof r[18]==='number'?r[18]:2, // R列 弱点サイズ（直径）、S列 弱点倍率
-        enemyId:r[19]||null // T列「内部番号」クエストQステージS連番（例1q1s01）
+        enemyId:r[19]||null, // T列「内部番号」クエストQステージS連番（例1q1s01）
+        attacks:[{type:r[7],target:r[8]||null,amount:typeof r[9]==='number'?r[9]:null,effectTurns:typeof r[10]==='number'?r[10]:null,attackTurn:r[11]||2,waitTurn:r[12]||r[11]||2,countdown:r[11]||2},
+          ...(r[20]?[{type:r[20],target:r[21]||null,amount:typeof r[22]==='number'?r[22]:null,effectTurns:typeof r[23]==='number'?r[23]:null,attackTurn:r[24]||2,waitTurn:r[25]||r[24]||2,countdown:r[24]||2}]:[]),
+          ...(r[26]?[{type:r[26],target:r[27]||null,amount:typeof r[28]==='number'?r[28]:null,effectTurns:typeof r[29]==='number'?r[29]:null,attackTurn:r[30]||2,waitTurn:r[31]||r[30]||2,countdown:r[30]||2}]:[])] // U〜AF列 攻撃2・3
       }));
       if(list.length){
         // クエスト情報表（シート上部）とクエストIDでリンク
