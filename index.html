@@ -112,7 +112,7 @@ function startQuest(id){
   for(const a of allies) for(const e of enemies){ if(Math.hypot(a.x-e.x,a.y-e.y)<e.r+R){ a.y=Math.min(H-R,e.y+e.r+R+4); } }
   myHp=allies.reduce((s,a)=>s+(a.hp||0),0); myMaxHp=allies.reduce((s,a)=>s+(a.maxHp||0),0);
   document.getElementById('mybar').style.width='100%'; document.getElementById('myhpnum').textContent=myHp.toLocaleString();
-  turn=1; allyIndex=0; ball=allies[0]; heart=null; effects=[]; hitLog=[]; hitstop=0;
+  turn=1; allyIndex=0; ball=allies[0]; heart=null; shoe=null; effects=[]; hitLog=[]; hitstop=0;
   cleared=false; pendingClear=false; pendingNextStage=false; gameOver=false; turnWaitT=0; stageBannerT=90; selectingQuest=false;
   document.getElementById('questSelect').style.display='none';
   heartTurnStart();
@@ -139,13 +139,14 @@ function mapClearHeal(){ const q=quests&&quests.find(q=>String(q.id)===String(cu
   effects.push({x:W/2,y:H/2,t:50,dmg:heal-rest,type:'heal'}); } // マップクリア回復: (最大HP-現在HP)の50%
 let drag = null, hitCooldown = 0, hitback = 0, bossShake = {x:0,y:0,t:0}, recentHits = [], hitstop = 0;
 let physFrame = 0, hitLog = [], timeAcc = 0; // カンカン判定用: 硬直を除いた物理フレームと直近ヒット履歴
-let heart = null; const HEART_SIZES=[{label:'小',r:13},{label:'中',r:19},{label:'大',r:26}]; // サイズはシート「ハート小サイズ」等で変更可
+let heart = null; let shoe = null; const HEART_SIZES=[{label:'小',r:13},{label:'中',r:19},{label:'大',r:26}]; // サイズはシート「ハート小サイズ」等で変更可
 function spawnHeart(){ // 枠（壁）にくっついた形でランダムな場所に湧く
   const s=HEART_SIZES[0], wall=Math.floor(Math.random()*4); let x,y;
   if(wall===0){ x=30+Math.random()*(W-60); y=s.r+2; } else if(wall===1){ x=30+Math.random()*(W-60); y=H-s.r-2; }
   else if(wall===2){ x=s.r+2; y=40+Math.random()*(H-80); } else { x=W-s.r-2; y=40+Math.random()*(H-80); }
   heart={x,y,r:s.r,size:s.label,age:0}; }
 function heartTurnStart(){ // ターン開始時: 無ければ出現率で湧く。あれば成長間隔ごとに育つ
+  if(!shoe && Math.random()<(CONFIG.shoeSpawnRate??0.2)) shoe={x:R+Math.random()*(W-2*R),y:R+Math.random()*(H-2*R),r:20};
   if(cleared||pendingClear||pendingNextStage||gameOver) return;
   if(!heart){ const rate=CONFIG.heartSpawnRate??0.3; if(Math.random()<rate) spawnHeart(); }
   else { heart.age++; const iv=CONFIG.heartGrowInterval??2;
@@ -192,7 +193,7 @@ function update(){
           if(enemies.some(o=>Math.hypot(x-o.x,y-o.y)<o.r+R)) continue;
           const d=Math.hypot(x-a.x,y-a.y); if(d<bd-1e-9){ bd=d; best={x,y}; } }
         if(best){ a.x=best.x; a.y=best.y; } } });
-    ball=allies[allyIndex]; heart=null; effects=[]; hitLog=[]; pendingNextStage=false; stageBannerT=90; mapClearHeal(); heartTurnStart(); }
+    ball=allies[allyIndex]; heart=null; shoe=null; shoe=null; effects=[]; hitLog=[]; pendingNextStage=false; stageBannerT=90; mapClearHeal(); heartTurnStart(); }
   if(pendingClear && !cleared && !ball.moving && enemies.every(e=>e.gone)){ cleared=true; heart=null; }
   if(bossShake.t>0){ bossShake.t--; const e=bossShake.enemy; const rs=CONFIG.hitbackReturnSpeed??0.3; let nx=e.x+(e.homeX-e.x)*rs, ny=e.y+(e.homeY-e.y)*rs; if(bossShake.t===0){nx=e.homeX;ny=e.homeY;} moveEnemy(e,nx,ny); }
   // 味方に触れたら味方が滑らかに動く（反射ヒットバックと同じく当たった点から中心方向へ）
@@ -224,6 +225,7 @@ function update(){
         effects.push({x:heart.x,y:heart.y-14,t:50,dmg:heal,type:'heal'});
         document.getElementById('mybar').style.width=(myHp/myMaxHp*100)+'%'; document.getElementById('myhpnum').textContent=myHp.toLocaleString();
         heart=null; }
+      if(shoe && Math.hypot(ball.x-shoe.x,ball.y-shoe.y)<R+shoe.r){ ball.vx*=2; ball.vy*=2; shoe=null; } // 靴: とった瞬間のスピード100%アップ
       for(const a of allies){ if(a===ball) continue; const dx=a.x-ball.x, dy=a.y-ball.y, d=Math.hypot(dx,dy);
         if(d<2*R&&d>0){
           if((a.pushCd||0)<=0){ const sp=0.5; a.pushVx=dx/d*sp; a.pushVy=dy/d*sp; a.pushLeft=2*R*3/4*1.4; a.pushCd=15; } } } // 味方を押す
@@ -382,6 +384,7 @@ function step(){
     ctx.moveTo(ball.x+ux*R,ball.y+uy*R); ctx.lineTo(ax,ay); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(ax+ux*12,ay+uy*12);
     ctx.lineTo(ax-uy*7,ay+ux*7); ctx.lineTo(ax+uy*7,ay-ux*7); ctx.closePath(); ctx.fill(); }
+  if(shoe){ ctx.font='28px sans-serif'; ctx.textAlign='center'; ctx.fillText('👟',shoe.x,shoe.y+10); }
   if(heart){ const r=heart.r; ctx.fillStyle='#ec407a'; ctx.beginPath();
     ctx.moveTo(heart.x,heart.y+r*0.9);
     ctx.bezierCurveTo(heart.x-r*1.4,heart.y-r*0.1,heart.x-r*0.7,heart.y-r*1.1,heart.x,heart.y-r*0.35);
@@ -454,7 +457,8 @@ fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrEL
     if(map['ハート小']!=null) CONFIG.heartSmallRate = map['ハート小']; if(map['ハート小(個人を1)']!=null) CONFIG.heartSmallRate = map['ハート小(個人を1)']; // とった味方のHPに対する割合。既定0.5
     if(map['ハート中']!=null) CONFIG.heartMidRate = map['ハート中']; if(map['ハート中(個人を1)']!=null) CONFIG.heartMidRate = map['ハート中(個人を1)']; // とった味方のHPに対する割合。既定1
     if(map['ハート大']!=null) CONFIG.heartLargeRate = map['ハート大']; if(map['ハート大(全体を1)']!=null) CONFIG.heartLargeRate = map['ハート大(全体を1)']; // 全体HPに対する割合。既定0.7
-    { const v=map['ハート出現率(%)']??map['ハート出現率']; if(v!=null) CONFIG.heartSpawnRate = Math.min(1, Math.max(0, v/100)); } // シートは%表記固定（10=10%）。既定30%
+    { const v=map['ハート出現率(%)']??map['ハート出現率']; if(v!=null) CONFIG.heartSpawnRate = Math.min(1, Math.max(0, v/100)); }
+    { const v=map['靴出現率(%)']??map['靴出現率']; if(v!=null) CONFIG.shoeSpawnRate = Math.min(1, Math.max(0, v/100)); }
     if(map['ハート成長間隔']!=null) CONFIG.heartGrowInterval = map['ハート成長間隔']; // 何ターンごとに育つか。既定2
     if(map['ハート小サイズ']!=null) HEART_SIZES[0].r = map['ハート小サイズ'];
     if(map['ハート中サイズ']!=null) HEART_SIZES[1].r = map['ハート中サイズ'];
