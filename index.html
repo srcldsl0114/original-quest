@@ -306,7 +306,7 @@ myHp=allies.reduce((s,a)=>s+(a.hp||0),0); if(!pendingClear && !pendingNextStage)
         if(px*vx+py*vy>0 && Math.abs(px*vy-py*vx)<=R+8) return true; } return false; }).length; }
     else if(type.includes('爆発')){ const rad=e.r*(CONFIG.explosionRate||2.5)+R;
       hits=allies.filter(a=>Math.hypot(a.x-e.x,a.y-e.y)<=rad).length; }
-    if(type==='毒'||type==='回復'||type==='復活'||type==='何もしない'){
+    if(type==='毒'||type==='回復'||type.includes('復活')||type==='何もしない'){
       const amt=atk.amount, tgt=atk.target||'';
       if(type==='毒'){ const targets=tgt.includes('近い')?[near]:allies.filter(a=>(a.hp||0)>0);
         for(const a of targets) a.poison={dmg:amt??e.attack??1000, turns:atk.effectTurns??3};
@@ -318,12 +318,12 @@ myHp=allies.reduce((s,a)=>s+(a.hp||0),0); if(!pendingClear && !pendingNextStage)
         else if(tgt.includes('減ってる')) targets=[enemies.filter(o=>o.hp>0).sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0]].filter(Boolean);
         for(const o of targets){ const heal=Math.min(o.maxHp-o.hp, amt??e.attack??1000); o.hp+=heal;
           effects.push({x:o.x,y:o.y-o.r-10,t:50,delay:(atkIdx++)*(CONFIG.attackInterval||30),dmg:heal,type:'heal'}); } }
-      else if(type==='復活'){ let targets=enemies.filter(o=>o.hp<=0);
+      else if(type.includes('復活')){ let targets=enemies.filter(o=>o.hp<=0);
         const ids=(tgt.match(/\d+q\d+s\d+/gi)||[]).map(x=>x.toLowerCase());
         if(ids.length) targets=ids.map(id=>targets.find(o=>String(o.enemyId).toLowerCase()===id)).filter(Boolean); // 書かれた順番
         if(tgt.includes('ボス')) targets=targets.filter(o=>o.isBoss);
         else if(tgt.includes('ザコ')) targets=targets.filter(o=>!o.isBoss);
-        if(tgt.includes('単体')) targets=targets.slice(0,1); // 単体: 盤面にいない最初に書かれた方だけ。全員: 書かれた全員
+        if(type.includes('単体')||tgt.includes('単体')) targets=targets.slice(0,1); // 単体: 盤面にいない最初に書かれた方だけ。全員: 書かれた全員
         for(const o of targets){ o.hp=o.maxHp; o.gone=false; o.deathT=null; (o.attacks||[]).forEach(a=>a.countdown=a.attackTurn); // 蘇生時はHP100%
           effects.push({x:o.x,y:o.y-o.r-10,t:50,delay:(atkIdx++)*(CONFIG.attackInterval||30),dmg:o.hp,type:'heal'}); }
         buildBossCells(); pushOutAllies(); } // 蘇生で埋まった味方を追い出す
