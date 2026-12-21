@@ -487,14 +487,14 @@ fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrEL
          attack:r[6]||5000, attackType:r[7], attackTarget:r[9]||null, attackAmount:typeof r[10]==='number'?r[10]:null, effectTurns:typeof r[11]==='number'?r[11]:null, // J対象 K量 L効果ターン
         attackTurn:r[12]||2, waitTurn:r[13]||r[12]||2, countdown:r[12]||2,
         stage:(typeof r[14]==='number'&&r[14]>=1)?Math.floor(r[14]):1, // O列「ステージ」。空欄は1
-        questId:(r[16]!=null&&r[16]!=='')?r[16]:1, // Q列「クエストID」（P列は備考）。空欄は1
+        questId:(r[15]!=null&&r[15]!=='')?r[15]:1, // P列「クエストID」。空欄は1
         attr:r[5]||null, // F列「属性」
         isBoss:String(r[0]).includes('ボス'), // A列の名前でボス／ザコ判別
-        weakDirs:String(r[17]||'').split('').filter(c=>['上','下','左','右'].includes(c)), // R列「弱点位置」上下左右。複数書くとターンごとにランダム。空欄は弱点なし
-        weakSize:typeof r[18]==='number'?r[18]:20, weakRate:typeof r[19]==='number'?r[19]:2, // S列 弱点サイズ（直径）、T列 弱点倍率
-        enemyId:r[20]||null, // U列「内部番号」（例1q1s01）
+        weakDirs:String(r[16]||'').split('').filter(c=>['上','下','左','右'].includes(c)), // Q列「弱点位置」上下左右。複数書くとターンごとにランダム。空欄は弱点なし
+        weakSize:typeof r[17]==='number'?r[17]:20, weakRate:typeof r[18]==='number'?r[18]:2, // R列 弱点サイズ（直径）、S列 弱点倍率
+        enemyId:r[19]||null, // T列「内部番号」（例1q1s01）
         attacks:[{type:r[7],target:r[9]||null,amount:typeof r[10]==='number'?r[10]:null,effectTurns:typeof r[11]==='number'?r[11]:null,attackTurn:r[12]||2,waitTurn:r[13]||r[12]||2,countdown:r[12]||2},
-          ...(r[8]?[{type:r[8],target:r[21]||null,amount:typeof r[10]==='number'?r[10]:null,effectTurns:typeof r[11]==='number'?r[11]:null,attackTurn:r[12]||2,waitTurn:r[13]||r[12]||2,countdown:r[12]||2}]:[])] // I列「攻撃種類2」V列「対象2」。量・効果ターン・攻撃ターンは共通で同じターンに両方攻撃
+          ...(r[8]?[{type:r[8],target:r[20]||null,amount:typeof r[10]==='number'?r[10]:null,effectTurns:typeof r[11]==='number'?r[11]:null,attackTurn:r[12]||2,waitTurn:r[13]||r[12]||2,countdown:r[12]||2}]:[])] // I列「攻撃種類2」U列「対象2」。量・効果ターン・攻撃ターンは共通で同じターンに両方攻撃
       }));
       if(list.length){
         // クエスト情報表（シート上部）とクエストIDでリンク
