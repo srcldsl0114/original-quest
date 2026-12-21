@@ -216,10 +216,10 @@ function update(){
     for(let i=0;i<steps;i++){
       const prevX=ball.x, prevY=ball.y;
       ball.x+=ball.vx/steps; ball.y+=ball.vy/steps;
-      if(ball.x<R){ball.x=R;ball.vx=Math.abs(ball.vx);}
-      if(ball.x>W-R){ball.x=W-R;ball.vx=-Math.abs(ball.vx);}
-      if(ball.y<R){ball.y=R;ball.vy=Math.abs(ball.vy);}
-      if(ball.y>H-R){ball.y=H-R;ball.vy=-Math.abs(ball.vy);}
+      if(ball.x<R){ball.x=R;ball.vx=Math.abs(ball.vx);enemies.forEach(e=>e.inside=false);}
+      if(ball.x>W-R){ball.x=W-R;ball.vx=-Math.abs(ball.vx);enemies.forEach(e=>e.inside=false);}
+      if(ball.y<R){ball.y=R;ball.vy=Math.abs(ball.vy);enemies.forEach(e=>e.inside=false);}
+      if(ball.y>H-R){ball.y=H-R;ball.vy=-Math.abs(ball.vy);enemies.forEach(e=>e.inside=false);}
       if(heart && Math.hypot(ball.x-heart.x,ball.y-heart.y)<R+heart.r){
         const heal = heart.size==='小' ? Math.round((ball.maxHp||myMaxHp/4)*(CONFIG.heartSmallRate??0.5))
                    : heart.size==='中' ? Math.round((ball.maxHp||myMaxHp/4)*(CONFIG.heartMidRate??1))
