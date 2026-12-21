@@ -146,7 +146,10 @@ function spawnHeart(){ // 枠（壁）にくっついた形でランダムな場
   else if(wall===2){ x=s.r+2; y=40+Math.random()*(H-80); } else { x=W-s.r-2; y=40+Math.random()*(H-80); }
   heart={x,y,r:s.r,size:s.label,age:0}; }
 function heartTurnStart(){ // ターン開始時: 無ければ出現率で湧く。あれば成長間隔ごとに育つ
-  if(!shoe && Math.random()<(CONFIG.shoeSpawnRate??0.2)) shoe={x:R+Math.random()*(W-2*R),y:R+Math.random()*(H-2*R),r:20};
+  if(!shoe && Math.random()<(CONFIG.shoeSpawnRate??0.2)){ const wall=Math.floor(Math.random()*4); let x,y; const r=20;
+    if(wall===0){ x=30+Math.random()*(W-60); y=r+2; } else if(wall===1){ x=30+Math.random()*(W-60); y=H-r-2; }
+    else if(wall===2){ x=r+2; y=40+Math.random()*(H-80); } else { x=W-r-2; y=40+Math.random()*(H-80); }
+    shoe={x,y,r}; } // 靴もハートと同じで壁際だけ
   if(cleared||pendingClear||pendingNextStage||gameOver) return;
   if(!heart){ const rate=CONFIG.heartSpawnRate??0.3; if(Math.random()<rate) spawnHeart(); }
   else { heart.age++; const iv=CONFIG.heartGrowInterval??2;
