@@ -22,6 +22,7 @@
 </div>
 <div style="width:400px;height:12px;background:#333"><div id="mybar" style="height:100%;background:#42a5f5;width:100%"></div></div><span id="myhpnum" style="float:right"></span>
 <script>
+if(!new URLSearchParams(location.search).has('v')){ const u=new URL(location.href); u.searchParams.set('v',Date.now()); location.replace(u); } // スマホで古い版がキャッシュされないように
 const cv = document.getElementById('game'), ctx = cv.getContext('2d');
 const W = 400, H = 450, R = 15;
 // オリジナルクエストシート「敵配置」より（1行に1体）
