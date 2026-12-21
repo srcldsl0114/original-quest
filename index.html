@@ -226,7 +226,7 @@ function update(){
         heart=null; }
       for(const a of allies){ if(a===ball) continue; const dx=a.x-ball.x, dy=a.y-ball.y, d=Math.hypot(dx,dy);
         if(d<2*R&&d>0){
-          if((a.pushCd||0)<=0){ const sp=0.5; a.pushVx=dx/d*sp; a.pushVy=dy/d*sp; a.pushLeft=2*R*2/3; a.pushCd=15; } } } // 味方を押す
+          if((a.pushCd||0)<=0){ const sp=0.5; a.pushVx=dx/d*sp; a.pushVy=dy/d*sp; a.pushLeft=2*R*3/4; a.pushCd=15; } } } // 味方を押す
       const contact=hitBoss(ball.x,ball.y,prevX,prevY);
       if(contact && (ball.penetrate ? !contact.enemy.inside : (ball.vx*contact.normal.x+ball.vy*contact.normal.y<0 || !contact.enemy.inside || (ball.x-contact.enemy.x)*ball.vx+(ball.y-contact.enemy.y)*ball.vy<0))){
         // 判定が消えてるわけじゃない: 頭上でカンカンすると離れる前に戻ってきて、insideフラグで反射まで止まってすり抜けてた。反射・押し出しは常に行い、ダメージだけ新規接触でゲートする
