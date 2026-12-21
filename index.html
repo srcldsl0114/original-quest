@@ -10,7 +10,7 @@
 </style>
 </head>
 <body>
-<div style="width:400px;height:12px;background:#333"><div id="bossbar" style="height:100%;background:#fdd835;width:100%"></div></div>
+<div id="bossbarWrap" style="width:400px;height:12px;background:#333"><div id="bossbar" style="height:100%;background:#fdd835;width:100%"></div></div>
 <div style="width:400px;max-width:96vw;display:flex;align-items:center;gap:10px">
 <button id="questBtn" style="display:none;padding:6px 14px;font-size:14px">クエスト選択</button>
 <button id="resetBtn" style="display:none;padding:6px 14px;font-size:14px">リセット</button>
@@ -105,7 +105,7 @@ function startQuest(id){
   const q=quests && quests.find(q=>String(q.id)===String(id)); if(!q) return;
   currentQuestId=q.id; stages=q.stages; stageIndex=0;
   for(const g of stages) for(const e of g){ e.hp=e.maxHp; e.gone=false; e.deathT=null; e.inside=false; e.hitCd=0; e.turnDmg=0; e.countdown=e.attackTurn; (e.attacks||[]).forEach(a=>a.countdown=a.attackTurn); if(e.homeX!=null){ e.x=e.homeX; e.y=e.homeY; } } // リセット用に敵を初期状態へ
-  enemies.length=0; enemies.push(...stages[0]); boss=enemies.find(e=>e.isBoss)||enemies[0]; buildBossCells(); rollWeak();
+  enemies.length=0; enemies.push(...stages[0]); boss=enemies.find(e=>e.isBoss)||null; buildBossCells(); rollWeak();
   allies.forEach((a,i)=>{ a.x=W*(i+1)/(allies.length+1); a.y=H/2-(-170+(Math.random()*40-20)); a.vx=0; // 初期位置Yは中心原点-170基準で±20ランダム
  a.vy=0; a.moving=false; a.hp=a.maxHp; }); // 初期位置は上下にずらす
   for(const a of allies) for(const e of enemies){ if(Math.hypot(a.x-e.x,a.y-e.y)<e.r+R){ a.y=Math.min(H-R,e.y+e.r+R+4); } }
@@ -180,7 +180,7 @@ function update(){
     if(stages && stageIndex<stages.length-1) pendingNextStage=true; // 次のマップがある間はクリアにせずマップ移行待ち
     else { pendingClear=true; clearTurn=turn; } } // 全敵を倒した瞬間のターンを記録。消滅遅延の間にボールが止まってもターンが進まない
   if(pendingNextStage && !ball.moving && enemies.every(e=>e.gone)){
-    stageIndex++; enemies.length=0; enemies.push(...stages[stageIndex]); boss=enemies.find(e=>e.isBoss)||enemies[0]; buildBossCells(); rollWeak();
+    stageIndex++; enemies.length=0; enemies.push(...stages[stageIndex]); boss=enemies.find(e=>e.isBoss)||null; buildBossCells(); rollWeak();
     allies.forEach(a=>{ a.vx=0; a.vy=0; a.moving=false;
       // 配置は前ステージ突破時のまま。ただし次のステージの敵と重なって湧いた味方だけ、重ならない一番近い場所へ寄せる
       const hit=enemies.filter(e=>Math.hypot(a.x-e.x,a.y-e.y)<e.r+R);
@@ -360,7 +360,7 @@ function step(){
         ctx.closePath(); ctx.stroke(); } } }
     ctx.fillStyle='red'; ctx.font='bold 20px sans-serif'; ctx.textAlign='center';
     ctx.fillText(String(Math.min(...(e.attacks&&e.attacks.length?e.attacks.map(a=>a.countdown??a.attackTurn??2):[e.countdown??e.attackTurn??2]))), e.x, e.y+7); }
-  if(boss) document.getElementById('bossbar').style.width=(Math.max(0,Math.min(1,boss.hp/boss.maxHp))*100)+'%';
+  document.getElementById('bossbarWrap').style.display=boss?'block':'none'; if(boss) document.getElementById('bossbar').style.width=(Math.max(0,Math.min(1,boss.hp/boss.maxHp))*100)+'%';
   { const q=quests&&quests.find(q=>String(q.id)===String(currentQuestId));
     document.getElementById('stageLabel').textContent=(q?(q.name||''):'')+(stages?('　STAGE '+(stageIndex+1)+' / '+stages.length):''); }
   if(stageBannerT>0){ stageBannerT--; ctx.fillStyle='rgba(0,0,0,0.45)'; ctx.fillRect(0,H/2-34,W,68); ctx.fillStyle='#ffd740'; ctx.font='bold 30px sans-serif'; ctx.textAlign='center'; ctx.fillText('STAGE '+(stageIndex+1),W/2,H/2+10); }
