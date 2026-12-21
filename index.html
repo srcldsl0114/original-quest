@@ -164,6 +164,14 @@ cv.addEventListener('pointerup', () => {
   ball.vx=(ball.x-drag.x)/_d*v0; ball.vy=(ball.y-drag.y)/_d*v0;
   ball.moving=true; drag=null;
 });
+function attrRateFor(ally,enemy){ // オリジナルクエストシートF列「属性効果」IDを適用
+  const q=quests&&quests.find(q=>String(q.id)===String(currentQuestId));
+  const ee=q&&q.info?q.info.attrEffect:null;
+  const adv={'火':'木','木':'水','水':'火','光':'闇','闇':'光'}; // 有利な相手
+  if(!ally.attr||!enemy.attr) return 1;
+  if(adv[ally.attr]===enemy.attr) return {'Ee001':1.33,'Ee002':1.5016,'Ee003':1.99,'Ee004':2.9998}[ee]??1.33; // なし=通常1.33 アップ 超 超絶
+  if(adv[enemy.attr]===ally.attr) return 0.66; // 不利
+  return 1; }
 function update(){
   if(turnWaitT>0){ turnWaitT--; if(turnWaitT<=0) endTurn(); }
   for(const e of enemies){ if(e.hp<=0 && !e.gone){ if(e.deathT==null){ e.deathT=CONFIG.enemyDeathDelay??30; effects.push({x:e.x,y:e.y,t:24,type:'deathburst',r:e.r,color:e.color}); } else if(e.deathT>0) e.deathT--; if(e.deathT<=0) e.gone=true; } }
@@ -229,7 +237,7 @@ function update(){
         const crit=Math.random()<(CONFIG.critRate??0.05);
         const wp=weakPos(contact.enemy);
         const weakHit=wp && Math.hypot(ball.x-wp.x, ball.y-wp.y)<R+(contact.enemy.weakSize||20)/2;
-        const dmg=Math.round((ball.attack||CONFIG.attack)*CONFIG.attrRate*(crit?(CONFIG.critMultiplier??7.5):1)*(weakHit?(contact.enemy.weakRate||2):1));
+        const dmg=Math.round((ball.attack||CONFIG.attack)*attrRateFor(ball,contact.enemy)*(crit?(CONFIG.critMultiplier??7.5):1)*(weakHit?(contact.enemy.weakRate||2):1));
         if(weakHit) effects.push({x:wp.x,y:wp.y-16,t:40,type:'weak'});
         contact.enemy.hp=Math.max(0,contact.enemy.hp-dmg); contact.enemy.turnDmg=(contact.enemy.turnDmg||0)+dmg; effects=effects.filter(ef=>!(ef.type==='damage'&&ef.enemy===contact.enemy)); effects.push({x:contact.enemy.x,y:contact.enemy.y-contact.enemy.r-10,t:9999,dmg:contact.enemy.turnDmg,type:'damage',enemy:contact.enemy,crit:crit});
         hitstop=(CONFIG.enemyHitHitstop??2)+(crit?(CONFIG.critHitstop??6):0); // 硬直は足し算: 敵ヒット分＋クリティカル分
