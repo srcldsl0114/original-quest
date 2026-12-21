@@ -313,7 +313,7 @@ myHp=allies.reduce((s,a)=>s+(a.hp||0),0); if(!pendingClear && !pendingNextStage)
         if(/\d+q\d+s\d+/i.test(tgt)) targets=targets.filter(o=>tgt.split(/[,、]/).map(x=>x.trim().toLowerCase()).includes(String(o.enemyId).toLowerCase())); // 内部番号指定（カンマ区切りで複数可）
         if(tgt.includes('ボス')) targets=targets.filter(o=>o.isBoss);
         else if(tgt.includes('ザコ')) targets=targets.filter(o=>!o.isBoss);
-        for(const o of targets){ o.hp=amt!=null?Math.min(o.maxHp,amt):Math.floor(o.maxHp/2); o.gone=false; o.deathT=null; o.countdown=o.attackTurn;
+        for(const o of targets){ o.hp=o.maxHp; // 蘇生時はHP100% o.gone=false; o.deathT=null; o.countdown=o.attackTurn;
           effects.push({x:o.x,y:o.y-o.r-10,t:50,delay:(atkIdx++)*(CONFIG.attackInterval||30),dmg:o.hp,type:'heal'}); }
         buildBossCells(); }
       e.countdown=e.waitTurn??e.attackTurn??2; continue; }
