@@ -303,14 +303,14 @@ myHp=allies.reduce((s,a)=>s+(a.hp||0),0); if(!pendingClear && !pendingNextStage)
         for(const a of targets) a.poison={dmg:amt??e.attack??1000, turns:e.effectTurns??3};
         effects.push({x:e.x,y:e.y,t:60,delay:(atkIdx++)*(CONFIG.attackInterval||30),tx:near.x,ty:near.y,dmg:0,type:'毒',r:e.r}); }
       else if(type==='回復'){ let targets=[e];
-        if(/\d+Q\d+S\d+/.test(tgt)) targets=enemies.filter(o=>tgt.split(/[,、]/).map(x=>x.trim()).includes(o.enemyId)&&o.hp>0); // 内部番号指定
+        if(/\d+q\d+s\d+/i.test(tgt)) targets=enemies.filter(o=>tgt.split(/[,、]/).map(x=>x.trim().toLowerCase()).includes(String(o.enemyId).toLowerCase())&&o.hp>0); // 内部番号指定
         if(tgt.includes('敵全体')) targets=enemies.filter(o=>o.hp>0);
         else if(tgt.includes('ボス')) targets=enemies.filter(o=>o.isBoss&&o.hp>0);
         else if(tgt.includes('減ってる')) targets=[enemies.filter(o=>o.hp>0).sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0]].filter(Boolean);
         for(const o of targets){ const heal=Math.min(o.maxHp-o.hp, amt??e.attack??1000); o.hp+=heal;
           effects.push({x:o.x,y:o.y-o.r-10,t:50,delay:(atkIdx++)*(CONFIG.attackInterval||30),dmg:heal,type:'heal'}); } }
       else if(type==='復活'){ let targets=enemies.filter(o=>o.hp<=0);
-        if(/\d+Q\d+S\d+/.test(tgt)) targets=targets.filter(o=>tgt.split(/[,、]/).map(x=>x.trim()).includes(o.enemyId)); // 内部番号指定（カンマ区切りで複数可）
+        if(/\d+q\d+s\d+/i.test(tgt)) targets=targets.filter(o=>tgt.split(/[,、]/).map(x=>x.trim().toLowerCase()).includes(String(o.enemyId).toLowerCase())); // 内部番号指定（カンマ区切りで複数可）
         if(tgt.includes('ボス')) targets=targets.filter(o=>o.isBoss);
         else if(tgt.includes('ザコ')) targets=targets.filter(o=>!o.isBoss);
         for(const o of targets){ o.hp=amt!=null?Math.min(o.maxHp,amt):Math.floor(o.maxHp/2); o.gone=false; o.deathT=null; o.countdown=o.attackTurn;
@@ -482,7 +482,7 @@ fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrEL
         isBoss:String(r[0]).includes('ボス'), // A列の名前でボス／ザコ判別
         weakDirs:String(r[16]||'').split('').filter(c=>['上','下','左','右'].includes(c)), // Q列「弱点位置」上下左右。複数書くとターンごとにランダム。空欄は弱点なし
         weakSize:typeof r[17]==='number'?r[17]:20, weakRate:typeof r[18]==='number'?r[18]:2, // R列 弱点サイズ（直径）、S列 弱点倍率
-        enemyId:r[19]||null // T列「内部番号」クエストQステージS連番（例1Q1S01）
+        enemyId:r[19]||null // T列「内部番号」クエストQステージS連番（例1q1s01）
       }));
       if(list.length){
         // クエスト情報表（シート上部）とクエストIDでリンク
