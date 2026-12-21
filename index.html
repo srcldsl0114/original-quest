@@ -202,7 +202,9 @@ function update(){
   // 味方に触れたら味方が滑らかに動く（反射ヒットバックと同じく当たった点から中心方向へ）
   for(const a of allies){ if(a===ball) continue; if(a.pushCd>0)a.pushCd--;
     if(a.pushVx||a.pushVy){ const mv=Math.min(Math.hypot(a.pushVx,a.pushVy),a.pushLeft??20); const ang=Math.atan2(a.pushVy,a.pushVx);
-      a.x+=Math.cos(ang)*mv; a.y+=Math.sin(ang)*mv; a.pushLeft=(a.pushLeft??20)-mv; a.pushVx*=0.95; a.pushVy*=0.95; if(a.pushLeft<=0){a.pushVx=0;a.pushVy=0;a.pushing=false;}
+      const _ox=a.x, _oy=a.y; a.x+=Math.cos(ang)*mv; a.y+=Math.sin(ang)*mv;
+      if(enemies.some(e=>e.hp>0&&!e.gone&&Math.hypot(a.x-e.x,a.y-e.y)<e.r+R)){ a.x=_ox; a.y=_oy; a.pushVx=0; a.pushVy=0; a.pushLeft=0; }
+      a.pushLeft=(a.pushLeft??20)-mv; a.pushVx*=0.95; a.pushVy*=0.95; if(a.pushLeft<=0){a.pushVx=0;a.pushVy=0;a.pushing=false;}
       a.x=Math.max(R,Math.min(W-R,a.x)); a.y=Math.max(R,Math.min(H-R,a.y));
       if(Math.hypot(a.pushVx,a.pushVy)<0.1){a.pushVx=0;a.pushVy=0;} } }
   // ヒットバック: 敵の当たり判定がわずかに揺れ動く
