@@ -223,8 +223,10 @@ function update(){
         effects.push({x:heart.x,y:heart.y-14,t:50,dmg:heal,type:'heal'});
         document.getElementById('mybar').style.width=(myHp/myMaxHp*100)+'%'; document.getElementById('myhpnum').textContent=myHp.toLocaleString();
         heart=null; }
-      for(const a of allies){ if(a===ball||(a.pushCd||0)>0) continue; const dx=a.x-ball.x, dy=a.y-ball.y, d=Math.hypot(dx,dy);
-        if(d<2*R&&d>0){ const sp=Math.min(Math.hypot(ball.vx,ball.vy)*0.5,8); a.pushVx=dx/d*sp; a.pushVy=dy/d*sp; a.pushCd=15; } } // 味方を押す
+      for(const a of allies){ if(a===ball) continue; const dx=a.x-ball.x, dy=a.y-ball.y, d=Math.hypot(dx,dy);
+        if(d<2*R&&d>0){ a.x=ball.x+dx/d*2*R; a.y=ball.y+dy/d*2*R; // 実際の位置も押し出す
+          a.x=Math.max(R,Math.min(W-R,a.x)); a.y=Math.max(R,Math.min(H-R,a.y));
+          if((a.pushCd||0)<=0){ const sp=Math.min(Math.hypot(ball.vx,ball.vy)*0.5,8); a.pushVx=dx/d*sp; a.pushVy=dy/d*sp; a.pushCd=15; } } } // 味方を押す
       const contact=hitBoss(ball.x,ball.y,prevX,prevY);
       if(contact && (ball.penetrate ? !contact.enemy.inside : (ball.vx*contact.normal.x+ball.vy*contact.normal.y<0 || !contact.enemy.inside || (ball.x-contact.enemy.x)*ball.vx+(ball.y-contact.enemy.y)*ball.vy<0))){
         // 判定が消えてるわけじゃない: 頭上でカンカンすると離れる前に戻ってきて、insideフラグで反射まで止まってすり抜けてた。反射・押し出しは常に行い、ダメージだけ新規接触でゲートする
