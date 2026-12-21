@@ -278,7 +278,9 @@ function update(){
 }
 function endTurn(){ rollWeak(); // 敵ターン→ターン切り替え（ボール停止＋待ちフレーム後に呼ばれる）
 // 敵ターン: 生きてる敵が攻撃してくる（全敵HP0ならクリア待ちなので敵ターンもターン進行もしない）
-effects=effects.filter(ef=>ef.type!=='damage'); let atkIdx=0; if(!pendingClear && !pendingNextStage) for(const e of enemies){ e.turnDmg=0; if(e.hp<=0) continue; if(allies.every(a=>(a.hp||0)<=0)) break;
+effects=effects.filter(ef=>ef.type!=='damage'); let atkIdx=0;
+if(!pendingClear && !pendingNextStage) for(const a of allies){ if(a.poison&&a.poison.turns>0&&(a.hp||0)>0){ a.hp=Math.max(0,a.hp-a.poison.dmg); effects.push({x:a.x,y:a.y-20,t:50,dmg:a.poison.dmg,type:'poison'}); a.poison.turns--; } } // 毒ダメージ
+myHp=allies.reduce((s,a)=>s+(a.hp||0),0); if(!pendingClear && !pendingNextStage) for(const e of enemies){ e.turnDmg=0; if(e.hp<=0) continue; if(allies.every(a=>(a.hp||0)<=0)) break;
   e.countdown??=e.attackTurn??2;
   if(e.countdown<=1){ const near=allies.reduce((a,b)=>Math.hypot(b.x-e.x,b.y-e.y)<Math.hypot(a.x-e.x,a.y-e.y)?b:a,allies[0]);
     // 当たった味方の人数分ダメージ（2体当たれば倍）
@@ -295,6 +297,24 @@ effects=effects.filter(ef=>ef.type!=='damage'); let atkIdx=0; if(!pendingClear &
         if(px*vx+py*vy>0 && Math.abs(px*vy-py*vx)<=R+8) return true; } return false; }).length; }
     else if(type.includes('爆発')){ const rad=e.r*(CONFIG.explosionRate||2.5)+R;
       hits=allies.filter(a=>Math.hypot(a.x-e.x,a.y-e.y)<=rad).length; }
+    if(type==='毒'||type==='回復'||type==='復活'||type==='何もしない'){
+      const amt=e.attackAmount, tgt=e.attackTarget||'';
+      if(type==='毒'){ const targets=tgt.includes('近い')?[near]:allies.filter(a=>(a.hp||0)>0);
+        for(const a of targets) a.poison={dmg:amt??e.attack??1000, turns:e.effectTurns??3};
+        effects.push({x:e.x,y:e.y,t:60,delay:(atkIdx++)*(CONFIG.attackInterval||30),tx:near.x,ty:near.y,dmg:0,type:'毒',r:e.r}); }
+      else if(type==='回復'){ let targets=[e];
+        if(tgt.includes('敵全体')) targets=enemies.filter(o=>o.hp>0);
+        else if(tgt.includes('ボス')) targets=enemies.filter(o=>o.isBoss&&o.hp>0);
+        else if(tgt.includes('減ってる')) targets=[enemies.filter(o=>o.hp>0).sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0]].filter(Boolean);
+        for(const o of targets){ const heal=Math.min(o.maxHp-o.hp, amt??e.attack??1000); o.hp+=heal;
+          effects.push({x:o.x,y:o.y-o.r-10,t:50,delay:(atkIdx++)*(CONFIG.attackInterval||30),dmg:heal,type:'heal'}); } }
+      else if(type==='復活'){ let targets=enemies.filter(o=>o.hp<=0);
+        if(tgt.includes('ボス')) targets=targets.filter(o=>o.isBoss);
+        else if(tgt.includes('ザコ')) targets=targets.filter(o=>!o.isBoss);
+        for(const o of targets){ o.hp=amt!=null?Math.min(o.maxHp,amt):Math.floor(o.maxHp/2); o.gone=false; o.deathT=null; o.countdown=o.attackTurn;
+          effects.push({x:o.x,y:o.y-o.r-10,t:50,delay:(atkIdx++)*(CONFIG.attackInterval||30),dmg:o.hp,type:'heal'}); }
+        buildBossCells(); }
+      e.countdown=e.waitTurn??e.attackTurn??2; continue; }
     const dmgTotal=(e.attack||5000)*hits;
     if(dmgTotal>0){ effects.push({x:e.x,y:e.y,t:60,delay:(atkIdx++)*(CONFIG.attackInterval||30),tx:near.x,ty:near.y,dmg:dmgTotal,type:e.attackType,r:e.r,attr:e.attr,reflect,laserW:(CONFIG.laserWidth??20)*(e.r*2/50)}); { let rest=dmgTotal, alive=allies.filter(a=>(a.hp||0)>0); while(rest>0&&alive.length){ const share=Math.ceil(rest/alive.length); let dealt=0; for(const a of alive){ const cut=Math.min(a.hp,share,rest-dealt); a.hp-=cut; dealt+=cut; if(dealt>=rest)break; } rest-=dealt; alive=allies.filter(a=>(a.hp||0)>0); if(dealt===0)break; } myHp=allies.reduce((s,a)=>s+(a.hp||0),0); } } e.countdown=e.waitTurn??e.attackTurn??2; } // ダメージは生存味方で均等割りし、倒れた味方の分は残りに再配分（合計が目減りしない）
   else e.countdown--;
@@ -346,6 +366,7 @@ function step(){
     ctx.fill(); ctx.fillStyle='#fff'; ctx.font='bold '+Math.max(9,r)+'px sans-serif'; ctx.textAlign='center'; ctx.fillText(heart.size,heart.x,heart.y+r*0.35); }
   for(const a of allies){ ctx.fillStyle=a.color; ctx.beginPath(); ctx.arc(a.x,a.y,R,0,Math.PI*2); ctx.fill(); }
   for(const ef of effects){ if(ef.delay>0){ef.delay--; continue;}
+    if(ef.type==='poison'){ ctx.fillStyle='#ba68c8'; ctx.font='bold 16px sans-serif'; ctx.textAlign='center'; ctx.fillText('毒 -'+ef.dmg.toLocaleString(),ef.x,ef.y); ef.t--; continue; }
     if(ef.type==='heal'){ ctx.fillStyle='#81c784'; ctx.font='bold 16px sans-serif'; ctx.textAlign='center'; ctx.fillText('+'+ef.dmg.toLocaleString(),ef.x,ef.y-(50-ef.t)*0.4); ef.t--; continue; }
     if(ef.type==='damage'){ ctx.textAlign='center'; if(ef.crit){ ctx.fillStyle='#ffd740'; ctx.font='bold 22px sans-serif'; ctx.fillText(ef.dmg.toLocaleString(),ef.x,ef.y); ctx.font='bold 13px sans-serif'; ctx.fillText('CRITICAL!',ef.x,ef.y-20); } else { ctx.fillStyle='#fff'; ctx.font='bold 16px sans-serif'; ctx.fillText(ef.dmg.toLocaleString(),ef.x,ef.y); } continue; }
     if(ef.type==='deathburst'){ const pr=1-ef.t/24; ctx.strokeStyle=ef.color||'#fff'; ctx.globalAlpha=ef.t/24; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(ef.x,ef.y,ef.r*(0.8+pr*0.9),0,Math.PI*2); ctx.stroke(); ctx.globalAlpha=1; ef.t--; continue; }
@@ -359,7 +380,7 @@ function step(){
       for(let k=0;k<8;k++){ const vx=Math.cos(k*Math.PI/4), vy=Math.sin(k*Math.PI/4), d=pr*200;
         ctx.beginPath(); ctx.arc(ef.x+vx*d,ef.y+vy*d,8,0,Math.PI*2); ctx.fill(); } }
     else if(ef.type==='爆発'){ ctx.strokeStyle='orange'; ctx.lineWidth=4; ctx.beginPath(); ctx.arc(ef.x,ef.y,ef.r*(CONFIG.explosionRate||2.5)*pr,0,Math.PI*2); ctx.stroke(); }
-    else { ctx.fillStyle='rgba(255,80,80,0.9)'; ctx.beginPath(); ctx.arc(px,py,8,0,Math.PI*2); ctx.fill(); }
+    else { ctx.fillStyle=ef.type==='毒'?'rgba(186,104,200,0.9)':'rgba(255,80,80,0.9)'; ctx.beginPath(); ctx.arc(px,py,8,0,Math.PI*2); ctx.fill(); }
     if(ef.t<20 && ef.dmg>0){ ctx.fillStyle='#fff'; ctx.font='bold 18px sans-serif'; ctx.textAlign='center'; ctx.fillText('-'+ef.dmg.toLocaleString(), ef.tx, ef.ty-30); }
     ef.t--;
   }
@@ -451,13 +472,14 @@ fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrEL
     if(start>=0){
       const list=rows.slice(start+1).filter(r=>r[0]&&typeof r[1]==='number').map(r=>({
         name:r[0], r:r[1]/2, x:(typeof r[2]==='number'?r[2]+W/2:W/2), y:(typeof r[3]==='number'?H/2-r[3]:H/2), hp:r[4], maxHp:r[4], // シートのX/Yは画面中心が原点（右・上がプラス）
-         attack:r[6]||5000, attackType:r[7], attackTurn:r[8]||2, waitTurn:r[9]||r[8]||2, countdown:r[8]||2,
-        stage:(typeof r[10]==='number'&&r[10]>=1)?Math.floor(r[10]):1, // K列「ステージ」。空欄は1
-        questId:(r[12]!=null&&r[12]!=='')?r[12]:1, // M列「クエストID」（L列は備考）。空欄は1
+         attack:r[6]||5000, attackType:r[7], attackTarget:r[8]||null, attackAmount:typeof r[9]==='number'?r[9]:null, effectTurns:typeof r[10]==='number'?r[10]:null, // I攻撃対象 J量 K効果ターン
+        attackTurn:r[11]||2, waitTurn:r[12]||r[11]||2, countdown:r[11]||2,
+        stage:(typeof r[13]==='number'&&r[13]>=1)?Math.floor(r[13]):1, // N列「ステージ」。空欄は1
+        questId:(r[15]!=null&&r[15]!=='')?r[15]:1, // P列「クエストID」（O列は備考）。空欄は1
         attr:r[5]||null, // F列「属性」
         isBoss:String(r[0]).includes('ボス'), // A列の名前でボス／ザコ判別
-        weakDirs:String(r[13]||'').split('').filter(c=>['上','下','左','右'].includes(c)), // N列「弱点位置」上下左右。複数書くとターンごとにランダム。空欄は弱点なし
-        weakSize:typeof r[14]==='number'?r[14]:20, weakRate:typeof r[15]==='number'?r[15]:2 // O列 弱点サイズ（直径）、P列 弱点倍率
+        weakDirs:String(r[16]||'').split('').filter(c=>['上','下','左','右'].includes(c)), // Q列「弱点位置」上下左右。複数書くとターンごとにランダム。空欄は弱点なし
+        weakSize:typeof r[17]==='number'?r[17]:20, weakRate:typeof r[18]==='number'?r[18]:2 // R列 弱点サイズ（直径）、S列 弱点倍率
       }));
       if(list.length){
         // クエスト情報表（シート上部）とクエストIDでリンク
