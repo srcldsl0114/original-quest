@@ -494,8 +494,8 @@ fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrEL
         weakSize:typeof r[17]==='number'?r[17]:20, weakRate:typeof r[18]==='number'?r[18]:2, // R列 弱点サイズ（直径）、S列 弱点倍率
         enemyId:r[19]||null, // T列「内部番号」クエストQステージS連番（例1q1s01）
         attacks:[{type:r[7],target:r[8]||null,amount:typeof r[9]==='number'?r[9]:null,effectTurns:typeof r[10]==='number'?r[10]:null,attackTurn:r[11]||2,waitTurn:r[12]||r[11]||2,countdown:r[11]||2},
-          ...(r[20]?[{type:r[20],target:r[21]||null,amount:typeof r[22]==='number'?r[22]:null,effectTurns:typeof r[23]==='number'?r[23]:null,attackTurn:r[24]||2,waitTurn:r[25]||r[24]||2,countdown:r[24]||2}]:[]),
-          ...(r[26]?[{type:r[26],target:r[27]||null,amount:typeof r[28]==='number'?r[28]:null,effectTurns:typeof r[29]==='number'?r[29]:null,attackTurn:r[30]||2,waitTurn:r[31]||r[30]||2,countdown:r[30]||2}]:[])] // U〜AF列 攻撃2・3
+          ...(r[20]?[{type:r[20],target:r[21]||null,amount:typeof r[9]==='number'?r[9]:null,effectTurns:typeof r[22]==='number'?r[22]:null,attackTurn:r[23]||2,waitTurn:r[24]||r[23]||2,countdown:r[23]||2}]:[]),
+          ...(r[25]?[{type:r[25],target:r[26]||null,amount:typeof r[9]==='number'?r[9]:null,effectTurns:typeof r[27]==='number'?r[27]:null,attackTurn:r[28]||2,waitTurn:r[29]||r[28]||2,countdown:r[28]||2}]:[])] // U〜AD列 攻撃2・3（量はキャラごとに固定でJ列共通）
       }));
       if(list.length){
         // クエスト情報表（シート上部）とクエストIDでリンク
