@@ -349,7 +349,7 @@ function step(){
       const pts=ef.reflect?[{x:ef.x,y:ef.y},{x:ef.reflect.x,y:ef.reflect.y},{x:ef.reflect.x+ef.reflect.vx*600,y:ef.reflect.y+ef.reflect.vy*600}]
                           :[{x:ef.x,y:ef.y},{x:ef.x+ux*600,y:ef.y+uy*600}];
       const segLens=[]; let total=0; for(let i=1;i<pts.length;i++){ const l=Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y); segLens.push(l); total+=l; }
-      const head=pr*(total+220), tail=Math.max(0,head-220); // 先端位置と、消えていく後端
+      const head=pr*total*1.4, tail=0; // 敵から反射地点まで途切れさせない（壁から出てるように見せない）
       const pointAt=d=>{ let acc=0; for(let i=0;i<segLens.length;i++){ if(d<=acc+segLens[i]){ const f=segLens[i]?(d-acc)/segLens[i]:0;
           return {x:pts[i].x+(pts[i+1].x-pts[i].x)*f, y:pts[i].y+(pts[i+1].y-pts[i].y)*f}; } acc+=segLens[i]; } return pts[pts.length-1]; };
       const drawBeam=(width,style)=>{ ctx.strokeStyle=style; ctx.lineWidth=width; ctx.lineCap='round'; ctx.beginPath();
