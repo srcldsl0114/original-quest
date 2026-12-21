@@ -93,7 +93,7 @@ function hitBoss(x, y, prevX, prevY, skipCells, skipEnemies) {
 }
 const CONFIG = { initialSpeedRate: 1, decelerationRate: 0.99, enemyHitDecelerationRate: 0.8, stopSpeed: 0.3, ballDiameter: 30, attack: 38076, attrRate: 2.9998 };
 const ATK = CONFIG.attack, ATTR = CONFIG.attrRate;
-let allies = [0,1,2,3].map(i=>({x:80+i*80,y:H-60-(i%2)*25,vx:0,vy:0,moving:false,hp:100000,maxHp:100000,color:['#ffd54f','#64b5f6','#81c784','#ba68c8'][i],penetrate:i===2}));
+let allies = [0,1,2,3].map(i=>({x:80+i*80,y:H/2-(-170+(Math.random()*40-20)),vx:0,vy:0,moving:false,hp:100000,maxHp:100000,color:['#ffd54f','#64b5f6','#81c784','#ba68c8'][i],penetrate:i===2}));
 let allyIndex = 0;
 let ball = allies[0];
 let effects = [];
@@ -106,7 +106,7 @@ function startQuest(id){
   currentQuestId=q.id; stages=q.stages; stageIndex=0;
   for(const g of stages) for(const e of g){ e.hp=e.maxHp; e.gone=false; e.deathT=null; e.inside=false; e.hitCd=0; e.turnDmg=0; e.countdown=e.attackTurn; (e.attacks||[]).forEach(a=>a.countdown=a.attackTurn); if(e.homeX!=null){ e.x=e.homeX; e.y=e.homeY; } } // リセット用に敵を初期状態へ
   enemies.length=0; enemies.push(...stages[0]); boss=enemies.find(e=>e.isBoss)||enemies[0]; buildBossCells(); rollWeak();
-  allies.forEach((a,i)=>{ a.x=W*(i+1)/(allies.length+1); a.y=H-60-(i%2)*25; a.vx=0; a.vy=0; a.moving=false; a.hp=a.maxHp; }); // 初期位置は上下にずらす
+  allies.forEach((a,i)=>{ a.x=W*(i+1)/(allies.length+1); a.y=H/2-(-170+(Math.random()*40-20)); // 初期位置Yは中心原点-170基準で±20ランダム a.vx=0; a.vy=0; a.moving=false; a.hp=a.maxHp; }); // 初期位置は上下にずらす
   for(const a of allies) for(const e of enemies){ if(Math.hypot(a.x-e.x,a.y-e.y)<e.r+R){ a.y=Math.min(H-R,e.y+e.r+R+4); } }
   myHp=allies.reduce((s,a)=>s+(a.hp||0),0); myMaxHp=allies.reduce((s,a)=>s+(a.maxHp||0),0);
   document.getElementById('mybar').style.width='100%'; document.getElementById('myhpnum').textContent=myHp.toLocaleString();
@@ -459,7 +459,7 @@ fetch('https://docs.google.com/spreadsheets/d/1-C_L3Y1AL-qqFLpgOr89TBdqTFx5SLrEL
     // 味方はシートの行数ぶん（キャラ追加可。仕様設定は10行目から）
     const allyRows=[]; for(const row of json.table.rows){ if(row.c[4] && typeof row.c[4].v==='number') allyRows.push(row); else if(allyRows.length) break; }
     if(allyRows.length){
-      allies=allyRows.map((row,i)=>{ const a={x:W*(i+1)/(allyRows.length+1),y:H-60-(i%2)*25,vx:0,vy:0,moving:false,hp:100000,maxHp:100000,color:['#ffd54f','#64b5f6','#81c784','#ba68c8'][i%4],penetrate:false};
+      allies=allyRows.map((row,i)=>{ const a={x:W*(i+1)/(allyRows.length+1),y:H/2-(-170+(Math.random()*40-20)),vx:0,vy:0,moving:false,hp:100000,maxHp:100000,color:['#ffd54f','#64b5f6','#81c784','#ba68c8'][i%4],penetrate:false};
         if(row.c[8]) a.penetrate=row.c[8].v==='貫通';
         a.speed=row.c[4].v; if(row.c[5]) a.attack=row.c[5].v;
         if(row.c[7] && row.c[7].v){ a.attr=row.c[7].v; a.color={'火':'#ef5350','水':'#42a5f5','木':'#66bb6a','光':'#ffee58','闇':'#ab47bc'}[row.c[7].v]||a.color; }
