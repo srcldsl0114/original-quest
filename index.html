@@ -33,6 +33,10 @@
 <label>HP <input id="edHp" type="number" style="width:80px"></label>
 <label>攻撃力 <input id="edAtk" type="number" style="width:80px"></label>
 <label>スピード <input id="edSpd" type="number" style="width:70px"></label><br>
+キラー <span id="edKillers"></span><br>
+<select id="edKillerTarget"><option>火</option><option>水</option><option>木</option><option>光</option><option>闇</option><option>弱点</option></select>
+<select id="edKillerGrade"><option>S</option><option selected>無印</option><option>M</option><option>L</option><option>EL</option></select>
+<button id="edKillerAdd" type="button">キラー追加</button><br>
 <div style="color:#aaa;font-size:12px;line-height:1.4">変更は次のショットから即反映。シートには書き戻さない試運転用。</div>
 </div>
 <script>
@@ -192,6 +196,12 @@ function attrRateFor(ally,enemy){ // オリジナルクエストシートF列「
   if(adv[ally.attr]===enemy.attr) return {'Ee001':1.33,'Ee002':1.5016,'Ee003':1.99,'Ee004':2.9998}[ee]??1.33; // なし=通常1.33 アップ 超 超絶
   if(adv[enemy.attr]===ally.attr) return 0.66; // 不利
   return 1; }
+const KILLER_RATE={'S':1.25,'無印':1.5,'M':2,'L':2.5,'EL':3}; // ダメージ計算シート準拠
+function killerRateFor(ally,enemy,weakHit){ let rate=1;
+  for(const k of (ally.killers||[])){
+    if(k.target==='弱点'){ if(weakHit) rate*=KILLER_RATE[k.grade]||1; }
+    else if(enemy.attr===k.target) rate*=KILLER_RATE[k.grade]||1; }
+  return rate; }
 function update(){
   if(turnWaitT>0){ turnWaitT--; if(turnWaitT<=0) endTurn(); }
   for(const e of enemies){ if(e.hp<=0 && !e.gone){ if(e.deathT==null){ e.deathT=CONFIG.enemyDeathDelay??30; effects.push({x:e.x,y:e.y,t:24,type:'deathburst',r:e.r,color:e.color}); } else if(e.deathT>0) e.deathT--; if(e.deathT<=0) e.gone=true; } }
@@ -269,7 +279,7 @@ function update(){
         const crit=Math.random()<(CONFIG.critRate??0.05);
         const wp=weakPos(contact.enemy);
         const weakHit=wp && Math.hypot(ball.x-wp.x, ball.y-wp.y)<R+(contact.enemy.weakSize||20)/2;
-        const dmg=Math.round((ball.attack||CONFIG.attack)*attrRateFor(ball,contact.enemy)*(crit?(CONFIG.critMultiplier??7.5):1)*(weakHit?(contact.enemy.weakRate||2):1));
+        const dmg=Math.round((ball.attack||CONFIG.attack)*attrRateFor(ball,contact.enemy)*killerRateFor(ball,contact.enemy,weakHit)*(crit?(CONFIG.critMultiplier??7.5):1)*(weakHit?(contact.enemy.weakRate||2):1));
         if(weakHit) effects.push({x:wp.x,y:wp.y-16,t:40,type:'weak'});
         contact.enemy.hp=Math.max(0,contact.enemy.hp-dmg); contact.enemy.turnDmg=(contact.enemy.turnDmg||0)+dmg; effects=effects.filter(ef=>!(ef.type==='damage'&&ef.enemy===contact.enemy)); effects.push({x:contact.enemy.x,y:contact.enemy.y-contact.enemy.r-10,t:9999,dmg:contact.enemy.turnDmg,type:'damage',enemy:contact.enemy,crit:crit});
         hitstop=(CONFIG.enemyHitHitstop??2)+(crit?(CONFIG.critHitstop??6):0); // 硬直は足し算: 敵ヒット分＋クリティカル分
@@ -580,6 +590,14 @@ function syncEditor(){
   document.getElementById('edHp').value=a.maxHp||'';
   document.getElementById('edAtk').value=a.attack||CONFIG.attack||'';
   document.getElementById('edSpd').value=a.speed||CONFIG.speed||'';
+  renderKillers();
+}
+function renderKillers(){
+  const sel=document.getElementById('edAlly'); const a=allies[sel.selectedIndex];
+  const box=document.getElementById('edKillers'); if(!box) return;
+  const list=(a&&a.killers)||[];
+  box.innerHTML=list.length?list.map((k,i)=>'<span style="background:#37474f;padding:2px 6px;margin-right:4px;border-radius:4px">'+k.target+(k.target==='弱点'?'':'属性')+'キラー'+(k.grade==='無印'?'':k.grade)+' <button type="button" data-kdel="'+i+'" style="padding:0 4px">×</button></span>').join(''):'<span style="color:#aaa">なし</span>';
+  box.querySelectorAll('[data-kdel]').forEach(b=>b.onclick=()=>{ const al=allies[sel.selectedIndex]; if(al&&al.killers){ al.killers.splice(+b.dataset.kdel,1); renderKillers(); } });
 }
 function applyEditor(){
   const sel=document.getElementById('edAlly'); const a=allies[sel.selectedIndex]; if(!a) return;
@@ -600,6 +618,13 @@ document.getElementById('editorBtn').onclick=()=>{ const e=document.getElementBy
 document.getElementById('edAlly').addEventListener('change',syncEditor);
 for(const id of ['edName','edAttr','edType','edHp','edAtk','edSpd'])
   document.getElementById(id).addEventListener('input',applyEditor);
+document.getElementById('edKillerAdd').onclick=()=>{
+  const sel=document.getElementById('edAlly'); const a=allies[sel.selectedIndex]; if(!a) return;
+  a.killers=a.killers||[];
+  const target=document.getElementById('edKillerTarget').value, grade=document.getElementById('edKillerGrade').value;
+  const ex=a.killers.find(k=>k.target===target);
+  if(ex) ex.grade=grade; else a.killers.push({target,grade}); // 同じ対象は等級を上書き
+  renderKillers(); };
 syncEditor();
 </script>
 </body>
