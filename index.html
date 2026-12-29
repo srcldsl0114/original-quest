@@ -34,7 +34,7 @@
 <label>攻撃力 <input id="edAtk" type="number" style="width:80px"></label>
 <label>スピード <input id="edSpd" type="number" style="width:70px"></label><br>
 キラー <span id="edKillers"></span><br>
-<label>種類 <select id="edKillerTarget"><option>火</option><option>水</option><option>木</option><option>光</option><option>闇</option><option>弱点</option></select></label>
+<label>種類 <select id="edKillerTarget"><option>火</option><option>水</option><option>木</option><option>光</option><option>闇</option><option>弱点</option><option>弱点外</option></select></label>
 <label>等級 <select id="edKillerGrade"><option>S</option><option selected>無印</option><option>M</option><option>L</option><option>EL</option></select></label>
 <button id="edKillerAdd" type="button">キラー追加</button><br>
 <div style="color:#aaa;font-size:12px;line-height:1.4">変更は次のショットから即反映。シートには書き戻さない試運転用。</div>
@@ -200,6 +200,7 @@ const KILLER_RATE={'S':1.25,'無印':1.5,'M':2,'L':2.5,'EL':3}; // ダメージ�
 function killerRateFor(ally,enemy,weakHit){ let rate=1;
   for(const k of (ally.killers||[])){
     if(k.target==='弱点'){ if(weakHit) rate*=KILLER_RATE[k.grade]||1; }
+    else if(k.target==='弱点外'){ if(!weakHit) rate*=KILLER_RATE[k.grade]||1; }
     else if(enemy.attr===k.target) rate*=KILLER_RATE[k.grade]||1; }
   return rate; }
 function update(){
@@ -596,7 +597,7 @@ function renderKillers(){
   const sel=document.getElementById('edAlly'); const a=allies[sel.selectedIndex];
   const box=document.getElementById('edKillers'); if(!box) return;
   const list=(a&&a.killers)||[];
-  box.innerHTML=list.length?list.map((k,i)=>'<span style="background:#37474f;padding:2px 6px;margin-right:4px;border-radius:4px">'+k.target+(k.target==='弱点'?'':'属性')+'キラー'+(k.grade==='無印'?'':k.grade)+' <button type="button" data-kdel="'+i+'" style="padding:0 4px">×</button></span>').join(''):'<span style="color:#aaa">なし</span>';
+  box.innerHTML=list.length?list.map((k,i)=>'<span style="background:#37474f;padding:2px 6px;margin-right:4px;border-radius:4px">'+k.target+((k.target==='弱点'||k.target==='弱点外')?'':'属性')+'キラー'+(k.grade==='無印'?'':k.grade)+' <button type="button" data-kdel="'+i+'" style="padding:0 4px">×</button></span>').join(''):'<span style="color:#aaa">なし</span>';
   box.querySelectorAll('[data-kdel]').forEach(b=>b.onclick=()=>{ const al=allies[sel.selectedIndex]; if(al&&al.killers){ al.killers.splice(+b.dataset.kdel,1); renderKillers(); } });
 }
 function applyEditor(){
